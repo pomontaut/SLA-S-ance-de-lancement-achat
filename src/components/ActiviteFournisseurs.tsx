@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { variation } from '../data/spend'
+import { MOIS_COURTS, variation } from '../data/spend'
 import { renouvellementParAnnee } from '../data/renouvellement'
 import { usePeriodeSpend } from '../data/usePeriodeSpend'
 import { dateFichier, exportXlsx } from '../lib/exportExcel'
@@ -15,7 +15,8 @@ interface Ligne {
   famille: string
   montant: number // montant de référence de la catégorie (période, N-1 ou cumul)
   factures: number
-  derniere: string // dernière année avec dépense
+  chAn: number // chantiers distincts traités sur la période (année)
+  chMois: number | null // chantiers distincts du dernier mois (null si « toutes années »)
 }
 
 const LIBELLES: Record<Cat, { titre: string; aide: string }> = {
@@ -32,12 +33,12 @@ export default function ActiviteFournisseurs({ onZoom }: { onZoom?: (nom: string
 
   const r = useMemo(() => {
     // Par fournisseur : période, N-1, avant la période, factures, dernière année avec dépense (toutes entités du périmètre).
-    type A = { nom: string; famille: string; cur: number; prev: number; prev2: number; avant: number; avant1: number; fCur: number; fPrev: number; fTout: number; tout: number; der: string }
+    type A = { nom: string; famille: string; cur: number; prev: number; prev2: number; avant: number; avant1: number; fCur: number; fPrev: number; fTout: number; tout: number; der: string; chCur: Set<string>; chPrev: Set<string>; chMCur: Set<string>; chMPrev: Set<string> }
     const an2 = String(Number(an) - 2)
     const m = new Map<number, A>()
     const get = (nfr: number, nom: string, famille: string) => {
       let e = m.get(nfr)
-      if (!e) m.set(nfr, (e = { nom, famille, cur: 0, prev: 0, prev2: 0, avant: 0, avant1: 0, fCur: 0, fPrev: 0, fTout: 0, tout: 0, der: '' }))
+      if (!e) m.set(nfr, (e = { nom, famille, cur: 0, prev: 0, prev2: 0, avant: 0, avant1: 0, fCur: 0, fPrev: 0, fTout: 0, tout: 0, der: '', chCur: new Set(), chPrev: new Set(), chMCur: new Set(), chMPrev: new Set() }))
       return e
     }
     for (const l of base) {
@@ -45,8 +46,13 @@ export default function ActiviteFournisseurs({ onZoom }: { onZoom?: (nom: string
       e.tout += l.montant
       if (l.facture) e.fTout++
       if (l.montant > 0 && l.annee > e.der) e.der = l.annee
-      if (dansCur(l)) { e.cur += l.montant; if (l.facture) e.fCur++ }
-      else if (dansPrev(l)) { e.prev += l.montant; if (l.facture) e.fPrev++ }
+      if (dansCur(l)) {
+        e.cur += l.montant; if (l.facture) e.fCur++
+        if (l.chantier && l.montant > 0) { e.chCur.add(l.chantier); if (comparer && l.mois === moisMax) e.chMCur.add(l.chantier) }
+      } else if (dansPrev(l)) {
+        e.prev += l.montant; if (l.facture) e.fPrev++
+        if (l.chantier && l.montant > 0) { e.chPrev.add(l.chantier); if (l.mois === moisMax) e.chMPrev.add(l.chantier) }
+      }
       // « avant » = dépense strictement antérieure à la période courante
       if (!comparer ? false : l.annee < an) e.avant += l.montant
       // Repères N-1 : dépense de N-2 (même période) et dépense strictement avant N-1, pour compter nouveaux et sortis de l'an dernier.
@@ -56,12 +62,12 @@ export default function ActiviteFournisseurs({ onZoom }: { onZoom?: (nom: string
     const totCur = [...m.values()].reduce((t, e) => t + Math.max(0, e.cur), 0)
     const totPrev = [...m.values()].reduce((t, e) => t + Math.max(0, e.prev), 0)
     const L: Record<Cat, Ligne[]> = { actifs: [], nouveaux: [], perdus: [] }
-    const prevAn = (nfr: number, e: A, montant: number, factures: number): Ligne => ({ nfr, nom: e.nom, famille: e.famille, montant, factures, derniere: e.der })
+    const prevAn = (nfr: number, e: A, montant: number, factures: number, prev = false): Ligne => ({ nfr, nom: e.nom, famille: e.famille, montant, factures, chAn: (prev ? e.chPrev : e.chCur).size, chMois: comparer ? (prev ? e.chMPrev : e.chMCur).size : null })
     for (const [nfr, e] of m) {
       if (e.cur > 0) {
         L.actifs.push(prevAn(nfr, e, e.cur, e.fCur))
         if (comparer && e.avant <= 0 && e.prev <= 0) L.nouveaux.push(prevAn(nfr, e, e.cur, e.fCur))
-      } else if (e.prev > 0 || (comparer && e.der === P.an1)) L.perdus.push(prevAn(nfr, e, e.prev, e.fPrev))
+      } else if (e.prev > 0 || (comparer && e.der === P.an1)) L.perdus.push(prevAn(nfr, e, e.prev, e.fPrev, true))
     }
     for (const k of Object.keys(L) as Cat[]) L[k].sort((a, b) => b.montant - a.montant)
     const vals = [...m.values()]
@@ -106,7 +112,7 @@ export default function ActiviteFournisseurs({ onZoom }: { onZoom?: (nom: string
       },
       ...cats.map((c) => ({
         nom: LIBELLES[c].titre,
-        lignes: [['Fournisseur', "Famille d'achat", 'Dernière année avec dépense', 'Factures', 'Montant HT'], ...r.L[c].map((x) => [x.nom, x.famille, x.derniere, x.factures, Math.round(x.montant)] as (string | number | null)[])],
+        lignes: [['Fournisseur', "Famille d'achat", 'Chantiers (période)', `Chantiers (${comparer ? MOIS_COURTS[moisMax] : 'dernier mois'})`, 'Factures', 'Montant HT'], ...r.L[c].map((x) => [x.nom, x.famille, x.chAn, x.chMois, x.factures, Math.round(x.montant)] as (string | number | null)[])],
       })),
     ])
   }
@@ -166,7 +172,8 @@ export default function ActiviteFournisseurs({ onZoom }: { onZoom?: (nom: string
             <tr className="text-left text-slate-500 border-b border-slate-200 sticky top-0 bg-white">
               <th className="py-1.5 px-2">Fournisseur</th>
               <th className="py-1.5 px-2">Famille d'achat</th>
-              <th className="py-1.5 px-2">Dernière dépense</th>
+              <th className="py-1.5 px-2 text-right" title={`Chantiers distincts traités sur ${refLib(catActive)}`}>Chantiers (année)</th>
+              <th className="py-1.5 px-2 text-right" title="Chantiers distincts traités sur le dernier mois">Chantiers ({comparer ? MOIS_COURTS[moisMax] : 'dernier mois'})</th>
               <th className="py-1.5 px-2 text-right">Factures</th>
               <th className="py-1.5 px-2 text-right">Montant HT</th>
               <th className="py-1.5 px-2 text-right">Part</th>
@@ -181,7 +188,8 @@ export default function ActiviteFournisseurs({ onZoom }: { onZoom?: (nom: string
                     {onZoom ? <button className="hover:text-indigo-600 hover:underline text-left" onClick={() => onZoom(x.nom)}>{x.nom}</button> : x.nom}
                   </td>
                   <td className="py-1 px-2 text-slate-500">{x.famille}</td>
-                  <td className="py-1 px-2 text-slate-500">{x.derniere || '—'}</td>
+                  <td className="py-1 px-2 text-right tabular-nums text-slate-500">{x.chAn}</td>
+                  <td className="py-1 px-2 text-right tabular-nums text-slate-500">{x.chMois ?? '—'}</td>
                   <td className="py-1 px-2 text-right tabular-nums text-slate-500">{x.factures}</td>
                   <td className="py-1 px-2 text-right tabular-nums font-medium">{fmt(x.montant)}</td>
                   <td className="py-1 px-2 text-right tabular-nums text-slate-500">{ref ? pc((x.montant / ref) * 100) : '—'}</td>
