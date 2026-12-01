@@ -218,10 +218,20 @@ export default function AnalyseFournisseursTab({ onZoom }: { onZoom?: (nom: stri
       <div className="card space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <input className="input !w-56" placeholder="Rechercher un fournisseur…" value={recherche} onChange={(e) => { setRecherche(e.target.value); setNbAffiche(50) }} />
-          <select className="input !w-auto" value={contratFiltre} onChange={(e) => { setContratFiltre(e.target.value as '' | 'oui' | 'non'); setNbAffiche(50) }}>
+          <select
+            className="input !w-auto"
+            value={filtreEtiquette === 'multi' ? 'multi' : contratFiltre}
+            onChange={(e) => {
+              const v = e.target.value
+              setFiltreEtiquette(v === 'multi' ? 'multi' : '')
+              setContratFiltre(v === 'multi' ? '' : (v as '' | 'oui' | 'non'))
+              setNbAffiche(50)
+            }}
+          >
             <option value="">Sous contrat et hors contrat</option>
             <option value="oui">Sous contrat uniquement</option>
             <option value="non">Hors contrat uniquement</option>
+            <option value="multi">Fournisseurs multi-entités</option>
           </select>
           <select className="input !w-auto" value={famille} onChange={(e) => { setFamille(e.target.value); setNbAffiche(50) }}>
             <option value="">Toutes les familles d'achat</option>
