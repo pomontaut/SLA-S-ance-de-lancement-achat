@@ -17,8 +17,8 @@ export function RappelDepense() {
       <span className="text-xs uppercase text-slate-500">Rappel de la dépense — {libPeriode}</span>
       <span className="text-2xl font-bold text-indigo-600 tabular-nums">{fmt(t.cur.total)} <span className="text-sm font-medium text-slate-400">CHF HT</span></span>
       {v != null && (
-        <span className={`text-sm font-semibold ${v >= 0 ? 'text-orange-600' : 'text-teal-600'}`}>
-          {v >= 0 ? '▲' : '▼'} {Math.abs(v).toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
+        <span className={`text-sm font-semibold ${v >= 0 ? 'text-orange-600' : 'text-red-600'}`} title={`Évolution de la dépense par rapport à ${libPrev}`}>
+          {v >= 0 ? '▲ +' : '▼ −'}{Math.abs(v).toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
         </span>
       )}
       {comparer && <span className="text-[11px] text-slate-400">{libPrev} : {fmt(t.prev.total)} CHF</span>}
