@@ -14,11 +14,14 @@ export function MoisChart({
   mois,
   isolee = null,
   onChoisir,
+  onBarre,
 }: {
   series: { cle: string; label: string; valeurs: number[] }[]
   mois: string[]
   isolee?: string | null
   onChoisir?: (cle: string | null) => void
+  /** Clic sur une barre (série, mois 0-11) : prioritaire sur l'isolement d'une année. */
+  onBarre?: (cle: string, mois: number) => void
 }) {
   const W = 860, H = 240, P = { t: 22, r: 12, b: 28, l: 52 }
   const visibles = isolee ? series.filter((x) => x.cle === isolee) : series
@@ -48,7 +51,8 @@ export function MoisChart({
               const w = isolee ? gw - 14 : bw - 1
               const x = isolee ? P.l + gw * i + 7 : P.l + gw * i + 4 + k * bw
               return (
-                <g key={s2.cle} style={{ cursor: onChoisir ? 'pointer' : undefined }} onClick={() => toggle(s2.cle)}>
+                <g key={s2.cle} style={{ cursor: onChoisir || onBarre ? 'pointer' : undefined }} onClick={() => (onBarre ? onBarre(s2.cle, i) : toggle(s2.cle))}>
+                  {onBarre && <rect x={x} y={P.t} width={w} height={ih} fill="transparent" />}
                   <rect x={x} y={y(s2.valeurs[i])} width={w} height={P.t + ih - y(s2.valeurs[i])} fill={couleurN(idx)} rx={1.5}>
                     <title>{`${s2.label} — ${m} : ${fmt(s2.valeurs[i])} CHF`}</title>
                   </rect>

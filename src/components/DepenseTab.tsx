@@ -14,6 +14,7 @@ import { entiteLabel, secteurColor } from '../data/palette'
 import { dateFichier, exportXlsx } from '../lib/exportExcel'
 import { Camembert } from './DepenseCharts'
 import { useFiltresSpend } from './FiltresSpend'
+import DepenseParMois from './DepenseParMois'
 import { usePeriodeSpend } from '../data/usePeriodeSpend'
 import { MOIS_COURTS, totaux, variation } from '../data/spend'
 import type { LigneSpend } from '../data/spend'
@@ -505,6 +506,8 @@ export default function DepenseTab({ onZoom }: { onZoom: (nom: string) => void }
           extra={<EvolutionsTuile P={P} mesure={(l) => totaux(l).nbFactures} format={(v) => v.toLocaleString('fr-CH')} />}
         />
       </div>
+
+      <DepenseParMois onZoom={onZoom} />
 
       {/* Dépense par année : masquée quand une seule année est choisie (il n'y a plus qu'elle). */}
       {!selectedAnnee && (
