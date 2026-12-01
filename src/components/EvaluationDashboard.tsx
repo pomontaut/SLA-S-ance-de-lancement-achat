@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { BlacklistEntry, EvalRecord, GlobalFilters, SecteurKpis, SecteurStat } from '../data/evaluationsHistorique'
 import type { Profile } from '../types'
 import type { SectionKey, SousSectionView } from '../data/permissions'
-import { can, visibleSubs } from '../data/permissions'
+import { can, isAdminProfile, visibleSubs } from '../data/permissions'
 import {
   SECTEURS,
   anneesDisponibles,
@@ -574,7 +574,7 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
 
       {view === 'requete' && <RequeteTab onZoom={handleZoom} />}
 
-      {view === 'formulaire' && <FormulaireEvaluationTab />}
+      {view === 'formulaire' && <FormulaireEvaluationTab peutSupprimer={isAdminProfile(profile)} />}
 
       {view === 'zoomEvaluation' && <ZoomLanding evaluationOnly onOpen={() => { setZoomEvaluationOnly(true); setZoomNom('') }} />}
 
@@ -588,6 +588,7 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
           initialNom={zoomNom || undefined}
           onClose={() => setZoomNom(null)}
           evaluationOnly={zoomEvaluationOnly}
+          peutSupprimer={isAdminProfile(profile)}
         />
       )}
     </div>

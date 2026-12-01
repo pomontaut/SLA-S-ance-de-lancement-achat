@@ -196,6 +196,7 @@ export default function SupplierZoom({
   initialNom,
   onClose,
   evaluationOnly = false,
+  peutSupprimer = false,
 }: {
   all: EvalRecord[]
   initialNom?: string
@@ -203,6 +204,8 @@ export default function SupplierZoom({
   /** N'affiche que les notations (critères, évolution de la note, remarques) — masque CA,
    * montants et tout ce qui vient de la base dépense (groupes, réseau de dirigeants). */
   evaluationOnly?: boolean
+  /** Suppression des évaluations du formulaire : administrateur seulement. */
+  peutSupprimer?: boolean
 }) {
   const suppliers = useMemo(() => listSuppliers(all), [all])
   const [query, setQuery] = useState('')
@@ -527,7 +530,7 @@ export default function SupplierZoom({
               )}
 
               <div hidden={onglet !== 'evaluation'} className="space-y-6">
-              <SupplierFormulaireEvaluations nom={selected} />
+              <SupplierFormulaireEvaluations nom={selected} nfr={resolveNfr(selected)} nomDepense={depenseFournisseur?.nom} peutSupprimer={peutSupprimer} />
 
               {secteursDisponibles.length > 0 && (
                 <div className="flex flex-wrap items-center gap-3 bg-slate-50 rounded-lg p-3">

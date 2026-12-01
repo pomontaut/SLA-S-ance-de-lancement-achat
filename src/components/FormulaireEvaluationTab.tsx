@@ -75,7 +75,7 @@ function NoteSelect({ value, onChange }: { value: number | null; onChange: (v: n
   )
 }
 
-export default function FormulaireEvaluationTab() {
+export default function FormulaireEvaluationTab({ peutSupprimer = false }: { peutSupprimer?: boolean }) {
   const [form, setForm] = useState<NewEvaluationFormulaire>(EMPTY_FORM)
   const [editing, setEditing] = useState<EvaluationFormulaire | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -672,9 +672,11 @@ export default function FormulaireEvaluationTab() {
                   <button className="text-xs text-indigo-600 hover:underline" onClick={() => handleEdit(e)}>
                     Modifier
                   </button>
-                  <button className="text-xs text-red-600 hover:underline" onClick={() => handleDelete(e.id)}>
-                    Supprimer
-                  </button>
+                  {peutSupprimer && (
+                    <button className="text-xs text-red-600 hover:underline" onClick={() => handleDelete(e.id)}>
+                      Supprimer
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

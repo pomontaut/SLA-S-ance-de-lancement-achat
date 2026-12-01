@@ -11,8 +11,8 @@ function anneeDe(e: EvaluationFormulaire): number {
 
 /** Encadré "Évaluations du formulaire" du compte fournisseur : toutes les évaluations saisies via
  * le Formulaire d'évaluation pour ce fournisseur, l'année en cours en tête (moyenne + détail),
- * les années précédentes en dessous. Chaque évaluation peut être supprimée. */
-export default function SupplierFormulaireEvaluations({ nom }: { nom: string }) {
+ * les années précédentes en dessous. Suppression réservée à l'administrateur. */
+export default function SupplierFormulaireEvaluations({ nom, nfr = null, nomDepense, peutSupprimer = false }: { nom: string; nfr?: number | null; nomDepense?: string; peutSupprimer?: boolean }) {
   const [evaluations, setEvaluations] = useState<EvaluationFormulaire[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -33,9 +33,11 @@ export default function SupplierFormulaireEvaluations({ nom }: { nom: string }) 
   }, [nom])
 
   const mine = useMemo(() => {
-    const n = normNom(nom)
-    return (evaluations ?? []).filter((e) => normNom(e.fournisseurNom) === n)
-  }, [evaluations, nom])
+    // Rapprochement : n° fournisseur, sinon nom identique ou nom tronqué (ex. « DEBRUNNER ACIFER » = « DEBRUNNER ACIFER AG »).
+    const noms = [nom, nomDepense].filter((x): x is string => !!x).map(normNom)
+    const proche = (a: string) => noms.some((n) => a === n || (Math.min(a.length, n.length) >= 8 && (a.startsWith(n) || n.startsWith(a))))
+    return (evaluations ?? []).filter((e) => (nfr != null && e.fournisseurId === nfr) || proche(normNom(e.fournisseurNom)))
+  }, [evaluations, nom, nomDepense, nfr])
 
   const anneeCourante = new Date().getFullYear()
   const parAnnee = useMemo(() => {
@@ -97,9 +99,11 @@ export default function SupplierFormulaireEvaluations({ nom }: { nom: string }) 
                             {e.evaluateur ? <span className="text-slate-400"> · {e.evaluateur}</span> : null}
                           </button>
                           <span className="font-semibold">{e.moyenne != null ? `${e.moyenne} / 4` : '—'}</span>
-                          <button className="text-red-600 hover:underline" onClick={() => handleDelete(e.id)}>
-                            Supprimer
-                          </button>
+                          {peutSupprimer && (
+                            <button className="text-red-600 hover:underline" onClick={() => handleDelete(e.id)}>
+                              Supprimer
+                            </button>
+                          )}
                         </div>
                         {openId === e.id && (
                           <div className="mt-1.5 pl-2 text-xs grid grid-cols-[minmax(0,1fr)_3rem] gap-x-3 gap-y-0.5">
