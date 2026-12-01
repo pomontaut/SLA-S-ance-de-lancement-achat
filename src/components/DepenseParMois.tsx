@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { chantierLabel } from '../data/depenses'
 import { entiteLabel } from '../data/palette'
 import { MOIS_COURTS, groupeAchat, totaux, variation } from '../data/spend'
@@ -89,6 +89,23 @@ function DetailMois({ lignes, annee, mois, onClose, onZoom }: { lignes: LigneSpe
   const tCur = useMemo(() => totaux(cur), [cur])
   const tPrev = useMemo(() => totaux(prev), [prev])
   const libPrev = `${MOIS_COURTS[mois]} ${an1}`
+  const contenu = useRef<HTMLDivElement>(null)
+  /** Export PDF : ouvre le détail dans une fenêtre d'impression A4 (« Enregistrer au format PDF »). */
+  function exporterPdf() {
+    const el = contenu.current
+    if (!el) return
+    const w = window.open('', '_blank')
+    if (!w) { window.alert("Le navigateur a bloqué la fenêtre : autorisez les pop-ups pour ce site."); return }
+    const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((n) => n.outerHTML).join('\n')
+    const titre = `Dépense ${MOIS_LONGS[mois]} ${annee}`
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><base href="${document.baseURI}"><title>${titre}</title>${styles}
+<style>@page{size:A4;margin:12mm}body{background:#fff;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none!important}.grid>div{break-inside:avoid}</style></head>
+<body><div style="padding:8px 4px">${el.innerHTML}<p style="font-size:10px;color:#94a3b8;margin-top:12px">Dashboard Achats — édité le ${new Date().toLocaleDateString('fr-CH')} — montants HT</p></div></body></html>`)
+    w.document.close()
+    const lancer = () => { w.focus(); w.print() }
+    if (w.document.readyState === 'complete') setTimeout(lancer, 400)
+    else w.addEventListener('load', () => setTimeout(lancer, 400))
+  }
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', h)
@@ -108,7 +125,7 @@ function DetailMois({ lignes, annee, mois, onClose, onZoom }: { lignes: LigneSpe
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 overflow-y-auto" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-5xl my-6 p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Détail ${MOIS_LONGS[mois]} ${annee}`}>
+      <div ref={contenu} className="bg-white rounded-xl shadow-xl w-full max-w-5xl my-6 p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Détail ${MOIS_LONGS[mois]} ${annee}`}>
         <div className="flex items-start justify-between gap-3 mb-3">
           <div>
             <h3 className="text-lg font-semibold capitalize">{MOIS_LONGS[mois]} {annee}</h3>
@@ -119,7 +136,10 @@ function DetailMois({ lignes, annee, mois, onClose, onZoom }: { lignes: LigneSpe
               vs {libPrev} ({fmt(tPrev.total)} CHF) : <Evo cur={tCur.total} prev={tPrev.total} /> · fournisseurs : <Evo cur={tCur.nbFournisseurs} prev={tPrev.nbFournisseurs} /> · factures : <Evo cur={tCur.nbFactures} prev={tPrev.nbFactures} />
             </p>
           </div>
-          <button className="px-2.5 py-1 rounded-lg border border-slate-300 text-sm hover:bg-slate-100" onClick={onClose}>✕ Fermer</button>
+          <div className="no-print flex gap-2 shrink-0">
+            <button className="px-2.5 py-1 rounded-lg border border-slate-300 text-sm hover:bg-slate-100 whitespace-nowrap" onClick={exporterPdf}>⬇ PDF</button>
+            <button className="px-2.5 py-1 rounded-lg border border-slate-300 text-sm hover:bg-slate-100 whitespace-nowrap" onClick={onClose}>✕ Fermer</button>
+          </div>
         </div>
         <div className="grid md:grid-cols-2 gap-x-6 gap-y-5">
           <Classement titre="Top 10 fournisseurs" rangs={fournisseurs} total={tCur.total} onZoom={onZoom} libPrev={libPrev} />
