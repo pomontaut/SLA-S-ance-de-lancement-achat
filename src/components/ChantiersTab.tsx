@@ -6,6 +6,7 @@ import { dateFichier, exportXlsx } from '../lib/exportExcel'
 import { Anneau, BarresH, EvolutionChart, MoisChart, ParetoChart } from './DepenseCharts'
 import { MOIS_COURTS } from '../data/spend'
 import { useFiltresSpend } from './FiltresSpend'
+import DepenseParChantier from './DepenseParChantier'
 import type { LigneDetailChantier } from './DetailChantierEntite'
 import DetailChantierEntite, { MatriceEntiteAnnee } from './DetailChantierEntite'
 
@@ -734,6 +735,8 @@ export default function ChantiersTab() {
           </>
         )}
       </Section>
+
+      <DepenseParChantier />
     </div>
   )
 }
