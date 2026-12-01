@@ -1,4 +1,4 @@
-# SLA — Séance de lancement achats / Dashboard Évaluation Fournisseur (Induni & Cie SA)
+# Dashboard Achats — Évaluation fournisseur, Analyse dépense, Séance de lancement achats (Induni & Cie SA)
 
 App React + Vite + Supabase (Auth + Postgres) hébergée sur Railway (projet `beneficial-curiosity`/`SLA-S-ance-de-lancement-achat`).
 Propriétaire : Pierre-Olivier Montaut (français, direct). Réponses en français, courtes.

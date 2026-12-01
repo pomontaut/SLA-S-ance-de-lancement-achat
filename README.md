@@ -1,4 +1,4 @@
-# SLA — Séance de lancement achats
+# Dashboard Achats (Induni & Cie SA)
 
 Application web pour documenter, lors des séances de passation achat (transition
 phase soumission → phase exécution d'un chantier), toutes les informations

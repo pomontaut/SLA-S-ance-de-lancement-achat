@@ -1,4 +1,4 @@
--- Schéma SLA — Séance de lancement achats (v2 : Fiche chantier / Checklist documents / Suivi HA)
+-- Schéma Dashboard Achats (v2 : Fiche chantier / Checklist documents / Suivi HA)
 -- À exécuter dans l'éditeur SQL de votre projet Supabase (SQL Editor > New query > Run).
 --
 -- ATTENTION : ce script recrée les tables depuis zéro (drop + create). Si vous avez déjà

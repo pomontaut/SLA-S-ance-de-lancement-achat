@@ -51,7 +51,7 @@ export default function DossiersList({ onOpen }: { onOpen: (id: string) => void 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold">Dossiers SLA</h2>
+        <h2 className="text-lg font-semibold">Dossiers de séance de lancement achats</h2>
         <button className="btn-primary" onClick={() => setShowForm((v) => !v)}>
           + Nouveau dossier
         </button>
