@@ -14,6 +14,9 @@ import { entiteLabel, secteurColor } from '../data/palette'
 import { dateFichier, exportXlsx } from '../lib/exportExcel'
 import { Camembert } from './DepenseCharts'
 import { useFiltresSpend } from './FiltresSpend'
+import { usePeriodeSpend } from '../data/usePeriodeSpend'
+import { MOIS_COURTS, totaux, variation } from '../data/spend'
+import type { LigneSpend } from '../data/spend'
 
 function StatTile({
   label,
@@ -21,6 +24,7 @@ function StatTile({
   sub,
   tone,
   title,
+  extra,
 }: {
   label: string
   value: string
@@ -28,6 +32,8 @@ function StatTile({
   tone?: 'good' | 'warning' | 'critical'
   /** Infobulle native au survol (ex. détail des exclusions du reporting). */
   title?: string
+  /** Lignes d'évolution sous le chiffre. */
+  extra?: React.ReactNode
 }) {
   const toneClass =
     tone === 'good' ? 'text-green-600' : tone === 'warning' ? 'text-amber-600' : tone === 'critical' ? 'text-red-600' : 'text-indigo-600'
@@ -36,6 +42,43 @@ function StatTile({
       <div className={`text-2xl font-bold ${toneClass}`}>{value}</div>
       <div className="text-xs text-slate-500 mt-1">{label}</div>
       {sub && <div className="text-[11px] text-slate-400 mt-0.5">{sub}</div>}
+      {extra}
+    </div>
+  )
+}
+
+function Evo({ v }: { v: number | null }) {
+  if (v == null) return <span className="text-slate-300">—</span>
+  const hausse = v >= 0
+  return (
+    <span className={`font-semibold whitespace-nowrap ${hausse ? 'text-orange-600' : 'text-red-600'}`}>
+      {hausse ? '▲ +' : '▼ −'}{Math.abs(v).toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
+    </span>
+  )
+}
+
+/** Sous un chiffre de tuile : évolution à période égale vs N-1, puis chiffre du dernier mois, vs mois précédent et vs même mois N-1. */
+function EvolutionsTuile({ P, mesure, format }: { P: ReturnType<typeof usePeriodeSpend>; mesure: (l: LigneSpend[]) => number; format: (v: number) => string }) {
+  const { base, comparer, an, an1, moisMax, dansCur, dansPrev, libPrev, charge } = P
+  const r = useMemo(() => {
+    if (!charge || !comparer) return null
+    const mois = (a: string, m: number) => mesure(base.filter((l) => l.annee === a && l.mois === m))
+    const cur = mesure(base.filter(dansCur))
+    const prev = mesure(base.filter(dansPrev))
+    const m = mois(an, moisMax)
+    const mPrec = moisMax > 0 ? mois(an, moisMax - 1) : mois(an1, 11)
+    const mAn1 = mois(an1, moisMax)
+    return { vPeriode: variation(cur, prev), m, vMoisPrec: variation(m, mPrec), vMoisAn1: variation(m, mAn1) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base, comparer, an, an1, moisMax, charge])
+  if (!r) return null
+  const nomMois = (a: string, m: number) => `${MOIS_COURTS[m]} ${a}`
+  const precLib = moisMax > 0 ? nomMois(an, moisMax - 1) : nomMois(an1, 11)
+  return (
+    <div className="mt-1.5 space-y-0.5 text-[11px] text-slate-500">
+      <div>À période égale vs {libPrev} : <Evo v={r.vPeriode} /></div>
+      <div className="font-medium text-slate-600">{nomMois(an, moisMax)} : {format(r.m)}</div>
+      <div>vs {precLib} : <Evo v={r.vMoisPrec} /> · vs {nomMois(an1, moisMax)} : <Evo v={r.vMoisAn1} /></div>
     </div>
   )
 }
@@ -195,6 +238,7 @@ export default function DepenseTab({ onZoom }: { onZoom: (nom: string) => void }
   const [fournisseurs, setFournisseurs] = useState<DepenseFournisseur[] | null>(null)
   // Périmètre commun à la section (barre du haut) ; repli sur un état local hors de la section.
   const partage = useFiltresSpend()
+  const P = usePeriodeSpend()
   const [localEntite, setLocalEntite] = useState<string | null>(null)
   const [localAnnee, setLocalAnnee] = useState<string | null>(null)
   const selectedEntite = partage ? partage.entite || null : localEntite
@@ -412,6 +456,7 @@ export default function DepenseTab({ onZoom }: { onZoom: (nom: string) => void }
         <StatTile
           label="Dépense totale HT (hors TVA)"
           value={formatCurrency(g.montantTotal)}
+          extra={<EvolutionsTuile P={P} mesure={(l) => totaux(l).total} format={(v) => `${Math.round(v).toLocaleString('fr-CH')} CHF`} />}
           title={[
             data.exclusions
               ? `${formatCurrency(data.exclusions.montantTotal)} exclus (${data.exclusions.nbLignes} ligne(s), montants TTC) : ${data.exclusions.details.map((e) => `${e.nom} (${formatCurrency(e.montant)}) — ${e.motif}`).join(' · ')}`
@@ -437,16 +482,22 @@ export default function DepenseTab({ onZoom }: { onZoom: (nom: string) => void }
             />
           </>
         )}
-        <StatTile label="Fournisseurs actifs" value={String(g.nbFournisseurs)} />
+        <StatTile
+          label="Fournisseurs actifs"
+          value={String(g.nbFournisseurs)}
+          extra={<EvolutionsTuile P={P} mesure={(l) => totaux(l).nbFournisseurs} format={(v) => String(v)} />}
+        />
         <StatTile
           label="Panier moyen"
           value={formatCurrency(g.montantTotal / g.nbDocuments)}
           sub={`${formatCurrency(g.montantTotal)} / ${g.nbDocuments} document(s)`}
+          extra={<EvolutionsTuile P={P} mesure={(l) => (l.length ? totaux(l).total / l.length : 0)} format={(v) => `${Math.round(v).toLocaleString('fr-CH')} CHF`} />}
         />
         <StatTile
           label="Factures"
           value={String(g.nbFactures)}
           sub={`Facture moyenne : ${formatCurrency(g.montantFactures / g.nbFactures)}`}
+          extra={<EvolutionsTuile P={P} mesure={(l) => totaux(l).nbFactures} format={(v) => v.toLocaleString('fr-CH')} />}
         />
       </div>
 
