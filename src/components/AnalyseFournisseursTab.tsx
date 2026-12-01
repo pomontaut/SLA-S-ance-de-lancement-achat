@@ -127,14 +127,6 @@ export default function AnalyseFournisseursTab({ onZoom }: { onZoom?: (nom: stri
   }, [lignes])
 
   const familles = useMemo(() => [...new Set(lignes.map((l) => l.famille))].sort(), [lignes])
-  const compteurs = useMemo(() => {
-    const c: Record<Etiquette, { nb: number; montant: number }> = { nouveau: { nb: 0, montant: 0 }, perdu: { nb: 0, montant: 0 }, hausse: { nb: 0, montant: 0 }, baisse: { nb: 0, montant: 0 }, queue: { nb: 0, montant: 0 }, multi: { nb: 0, montant: 0 } }
-    for (const l of lignes) for (const e of l.etiquettes) {
-      c[e].nb++
-      c[e].montant += e === 'perdu' ? l.prev : l.cur
-    }
-    return c
-  }, [lignes])
 
   const filtrees = useMemo(() => {
     const q = recherche.trim().toLowerCase()
@@ -222,26 +214,6 @@ export default function AnalyseFournisseursTab({ onZoom }: { onZoom?: (nom: stri
       <Top50Fournisseurs onZoom={onZoom} />
 
       <Top20Depense onZoom={onZoom ?? (() => {})} />
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-        {(Object.keys(ETIQUETTES) as Etiquette[])
-          .filter((e) => comparer || e === 'queue' || e === 'multi')
-          .map((e) => (
-            <button
-              key={e}
-              title={ETIQUETTES[e].aide}
-              onClick={() => {
-                setFiltreEtiquette(filtreEtiquette === e ? '' : e)
-                setNbAffiche(50)
-              }}
-              className={`card !p-2 text-left border-2 ${filtreEtiquette === e ? 'border-indigo-500' : 'border-transparent'}`}
-            >
-              <div className={`inline-block text-[10px] font-semibold rounded px-1.5 py-0.5 ${ETIQUETTES[e].classe}`}>{ETIQUETTES[e].label}</div>
-              <div className="text-lg font-bold text-slate-800 leading-tight">{fmt(compteurs[e].nb)}</div>
-              <div className="text-[11px] text-slate-500">{fmt(compteurs[e].montant)} CHF</div>
-            </button>
-          ))}
-      </div>
 
       <div className="card space-y-3">
         <div className="flex flex-wrap items-center gap-2">
