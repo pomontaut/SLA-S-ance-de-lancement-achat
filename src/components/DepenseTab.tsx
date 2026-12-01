@@ -59,26 +59,20 @@ function Evo({ v }: { v: number | null }) {
 
 /** Sous un chiffre de tuile : évolution à période égale vs N-1, puis chiffre du dernier mois, vs mois précédent et vs même mois N-1. */
 function EvolutionsTuile({ P, mesure, format }: { P: ReturnType<typeof usePeriodeSpend>; mesure: (l: LigneSpend[]) => number; format: (v: number) => string }) {
-  const { base, comparer, an, an1, moisMax, dansCur, dansPrev, libPrev, charge } = P
+  const { base, comparer, an, moisMax, dansCur, dansPrev, libPrev, charge } = P
   const r = useMemo(() => {
     if (!charge || !comparer) return null
     const mois = (a: string, m: number) => mesure(base.filter((l) => l.annee === a && l.mois === m))
     const cur = mesure(base.filter(dansCur))
     const prev = mesure(base.filter(dansPrev))
-    const m = mois(an, moisMax)
-    const mPrec = moisMax > 0 ? mois(an, moisMax - 1) : mois(an1, 11)
-    const mAn1 = mois(an1, moisMax)
-    return { vPeriode: variation(cur, prev), m, vMoisPrec: variation(m, mPrec), vMoisAn1: variation(m, mAn1) }
+    return { vPeriode: variation(cur, prev), m: mois(an, moisMax) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, comparer, an, an1, moisMax, charge])
+  }, [base, comparer, an, moisMax, charge])
   if (!r) return null
-  const nomMois = (a: string, m: number) => `${MOIS_COURTS[m]} ${a}`
-  const precLib = moisMax > 0 ? nomMois(an, moisMax - 1) : nomMois(an1, 11)
   return (
-    <div className="mt-1.5 space-y-0.5 text-[11px] text-slate-500">
-      <div>À période égale vs {libPrev} : <Evo v={r.vPeriode} /></div>
-      <div className="font-medium text-slate-600">{nomMois(an, moisMax)} : {format(r.m)}</div>
-      <div>vs {precLib} : <Evo v={r.vMoisPrec} /> · vs {nomMois(an1, moisMax)} : <Evo v={r.vMoisAn1} /></div>
+    <div className="mt-1.5 space-y-0.5 text-[11px] text-slate-500 whitespace-nowrap">
+      <div>vs {libPrev} : <Evo v={r.vPeriode} /></div>
+      <div className="font-medium text-slate-600">{MOIS_COURTS[moisMax]} {an} : {format(r.m)}</div>
     </div>
   )
 }
