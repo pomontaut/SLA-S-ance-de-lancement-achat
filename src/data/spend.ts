@@ -13,6 +13,7 @@ export interface LigneSpend {
   chantierNom: string | null
   annee: string
   mois: number // 0-11
+  jour: number // 1-31 (jour de la date COFI)
   montant: number // HT
   facture: boolean
 }
@@ -34,6 +35,7 @@ export function lignesSpend(fournisseurs: DepenseFournisseur[]): LigneSpend[] {
         chantierNom: d.chantierNom ?? null,
         annee: a,
         mois: m >= 0 && m < 12 ? m : 0,
+        jour: Number(date.slice(8, 10)) || 1,
         montant: d.montant ?? 0,
         facture: d.genre === 'Facture' && d.montant != null,
       })

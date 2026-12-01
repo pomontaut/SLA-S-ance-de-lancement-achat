@@ -182,6 +182,10 @@ export default function RequeteTab({ onZoom }: { onZoom?: (nom: string) => void 
   const [lignesDim2, setLignesDim2] = useState<Dim | ''>('') // 2e critère combiné dans les lignes (facultatif)
   const [colsDim, setColsDim] = useState<Dim | ''>('annee')
   const [periodeEgale, setPeriodeEgale] = useState(false)
+  // Période définie (mois + jour), appliquée à chaque année : du jour/mois au jour/mois (si « du » > « au », la période enjambe le 31 décembre).
+  const [du, setDu] = useState({ mois: 0, jour: 1 })
+  const [au, setAu] = useState({ mois: 11, jour: 31 })
+  const periodeDefinie = du.mois !== 0 || du.jour !== 1 || au.mois !== 11 || au.jour !== 31
   const [nbAffiche, setNbAffiche] = useState(200)
 
   useEffect(() => {
@@ -229,6 +233,9 @@ export default function RequeteTab({ onZoom }: { onZoom?: (nom: string) => void 
     const e = new Set(selEntites)
     const fa = new Set(selFamilles)
     const c = new Set(selChantiers)
+    const cle = (l: { mois: number; jour: number }) => l.mois * 100 + l.jour
+    const deb = du.mois * 100 + du.jour
+    const fin = au.mois * 100 + au.jour
     return toutes.filter(
       (l) =>
         (!f.size || f.has(l.nfr)) &&
@@ -236,9 +243,10 @@ export default function RequeteTab({ onZoom }: { onZoom?: (nom: string) => void 
         (!e.size || (l.entite != null && e.has(l.entite))) &&
         (!fa.size || fa.has(l.famille)) &&
         (!c.size || c.has(chantierCle(l))) &&
-        (!periodeEgale || l.mois <= moisMax),
+        (!periodeEgale || l.mois <= moisMax) &&
+        (!periodeDefinie || (deb <= fin ? cle(l) >= deb && cle(l) <= fin : cle(l) >= deb || cle(l) <= fin)),
     )
-  }, [toutes, selFourn, selAnnees, selEntites, selFamilles, selChantiers, periodeEgale, moisMax])
+  }, [toutes, selFourn, selAnnees, selEntites, selFamilles, selChantiers, periodeEgale, moisMax, periodeDefinie, du, au])
 
   const filtreActif = selFourn.length + selAnnees.length + selEntites.length + selFamilles.length + selChantiers.length > 0
 
@@ -274,6 +282,7 @@ export default function RequeteTab({ onZoom }: { onZoom?: (nom: string) => void 
       ['Entités', selEntites.length ? selEntites.map(entiteLabel).join(', ') : 'Toutes'],
       ['Familles', selFamilles.length ? selFamilles.join(' ; ') : 'Toutes'],
       ['Chantiers', selChantiers.length ? selChantiers.join(' ; ') : 'Tous'],
+      ['Période (jour/mois)', periodeDefinie ? `Du ${du.jour} ${MOIS_COURTS[du.mois]} au ${au.jour} ${MOIS_COURTS[au.mois]}, pour chaque année` : 'Toute l\'année'],
       ['Période égale', periodeEgale ? `Oui : janv.–${MOIS_COURTS[moisMax]} pour chaque année` : 'Non'],
       ['Années partielles', partielles.length ? partielles.map((a) => `${a} (jusqu'à ${MOIS_COURTS[dernierMois(toutes, a)]})`).join(', ') : 'Aucune'],
       ['Total HT', Math.round(pivot.total * 100) / 100],
@@ -325,6 +334,25 @@ export default function RequeteTab({ onZoom }: { onZoom?: (nom: string) => void 
         <Puces titre="Années" options={annees.map((a) => ({ value: a, label: a + (partielles.includes(a) ? ' (partielle)' : '') }))} valeurs={selAnnees} onChange={setSelAnnees} />
         <Puces titre="Entités" options={entites.map((e) => ({ value: e, label: entiteLabel(e) }))} valeurs={selEntites} onChange={setSelEntites} />
         <Puces titre="Familles" options={familles.map((x) => ({ value: x, label: x }))} valeurs={selFamilles} onChange={setSelFamilles} />
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+          <span className="uppercase text-slate-500 w-24 shrink-0">Période</span>
+          Du
+          <input type="number" min={1} max={31} className="input !w-14 !py-0.5" value={du.jour} onChange={(e) => setDu({ ...du, jour: Math.min(31, Math.max(1, Number(e.target.value) || 1)) })} />
+          <select className="input !w-auto !py-0.5" value={du.mois} onChange={(e) => setDu({ ...du, mois: Number(e.target.value) })}>
+            {MOIS_COURTS.map((m, i) => <option key={m} value={i}>{m}</option>)}
+          </select>
+          au
+          <input type="number" min={1} max={31} className="input !w-14 !py-0.5" value={au.jour} onChange={(e) => setAu({ ...au, jour: Math.min(31, Math.max(1, Number(e.target.value) || 1)) })} />
+          <select className="input !w-auto !py-0.5" value={au.mois} onChange={(e) => setAu({ ...au, mois: Number(e.target.value) })}>
+            {MOIS_COURTS.map((m, i) => <option key={m} value={i}>{m}</option>)}
+          </select>
+          <span className="text-[11px] text-slate-400 ml-1">
+            {periodeDefinie ? 'appliquée à chaque année' : 'toute l\'année'}
+          </span>
+          {periodeDefinie && (
+            <button className="text-indigo-600 hover:underline" onClick={() => { setDu({ mois: 0, jour: 1 }); setAu({ mois: 11, jour: 31 }) }}>Réinitialiser</button>
+          )}
+        </div>
         <MultiPicker titre="Chantiers" options={optChantier} valeurs={selChantiers} onChange={setSelChantiers} placeholder="Tapez un n° ou un nom de chantier puis cliquez" />
         {anneePartielle && (
           <label className="flex items-center gap-2 text-sm text-slate-600 ml-24">
