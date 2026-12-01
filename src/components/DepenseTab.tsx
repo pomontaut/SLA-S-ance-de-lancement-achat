@@ -205,6 +205,7 @@ function FamilleAchatTable({ parFamilleAchat }: { parFamilleAchat: Record<string
 }
 
 function TrancheTable({ tranches }: { tranches: DepenseTranche[] }) {
+  let cumNb = 0, cumPctNb = 0, cumCa = 0, cumPctCa = 0
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm border-collapse">
@@ -214,19 +215,29 @@ function TrancheTable({ tranches }: { tranches: DepenseTranche[] }) {
             <th className="py-2 pr-3">Nb factures</th>
             <th className="py-2 pr-3">% du nombre</th>
             <th className="py-2 pr-3">Montant</th>
-            <th className="py-2">% du montant</th>
+            <th className="py-2 pr-3">% du montant</th>
+            <th className="py-2 pr-3">Nb cumulé</th>
+            <th className="py-2">CA cumulé</th>
           </tr>
         </thead>
         <tbody>
-          {tranches.map((t) => (
+          {tranches.map((t) => {
+            cumNb += t.nbFactures
+            cumCa += t.montantFactures
+            cumPctNb += t.pctNb ?? 0
+            cumPctCa += t.pctMontant ?? 0
+            return (
             <tr key={t.label} className="border-b border-slate-100">
               <td className="py-1.5 pr-3 font-medium">{t.label}</td>
               <td className="py-1.5 pr-3">{t.nbFactures}</td>
               <td className="py-1.5 pr-3">{t.pctNb != null ? `${t.pctNb.toFixed(1)}%` : '—'}</td>
               <td className="py-1.5 pr-3">{formatCurrency(t.montantFactures)}</td>
-              <td className="py-1.5">{t.pctMontant != null ? `${t.pctMontant.toFixed(1)}%` : '—'}</td>
+              <td className="py-1.5 pr-3">{t.pctMontant != null ? `${t.pctMontant.toFixed(1)}%` : '—'}</td>
+              <td className="py-1.5 pr-3">{cumNb} <span className="text-slate-400">({cumPctNb.toFixed(1)}%)</span></td>
+              <td className="py-1.5">{formatCurrency(cumCa)} <span className="text-slate-400">({cumPctCa.toFixed(1)}%)</span></td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>
@@ -562,7 +573,7 @@ export default function DepenseTab({ onZoom }: { onZoom: (nom: string) => void }
                   exportXlsx(`repartition_factures_${dateFichier()}`, [
                     {
                       nom: 'Tranches',
-                      lignes: [[contexteXls], ['Tranche', 'Nb factures', '% du nombre', 'Montant CHF HT', '% du montant'], ...tranchesEff.tranches.map((t) => [t.label, t.nbFactures, t.pctNb, t.montantFactures, t.pctMontant] as (string | number | null)[])],
+                      lignes: [[contexteXls], ['Tranche', 'Nb factures', '% du nombre', 'Montant CHF HT', '% du montant', 'Nb cumulé', '% nb cumulé', 'CA cumulé CHF HT', '% CA cumulé'], ...(() => { let n = 0, pn = 0, c = 0, pc = 0; return tranchesEff.tranches.map((t) => { n += t.nbFactures; c += t.montantFactures; pn += t.pctNb ?? 0; pc += t.pctMontant ?? 0; return [t.label, t.nbFactures, t.pctNb, t.montantFactures, t.pctMontant, n, pn, c, pc] as (string | number | null)[] }) })()],
                     },
                   ])
               : undefined
