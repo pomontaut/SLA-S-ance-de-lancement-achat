@@ -11,6 +11,7 @@ import { useFiltresSpend } from './FiltresSpend'
 import Top50Fournisseurs from './Top50Fournisseurs'
 import ActiviteFournisseurs from './ActiviteFournisseurs'
 import HaussesBaisses from './HaussesBaisses'
+import Top20Depense from './Top20Depense'
 import ConcentrationFournisseurs, { RappelDepense } from './ConcentrationFournisseurs'
 import { contratDe, sousContrat } from '../data/sousContrat'
 
@@ -219,6 +220,8 @@ export default function AnalyseFournisseursTab({ onZoom }: { onZoom?: (nom: stri
       <HaussesBaisses onZoom={onZoom} />
 
       <Top50Fournisseurs onZoom={onZoom} />
+
+      <Top20Depense onZoom={onZoom ?? (() => {})} />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
         {(Object.keys(ETIQUETTES) as Etiquette[])

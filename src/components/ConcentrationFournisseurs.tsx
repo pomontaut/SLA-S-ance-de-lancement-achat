@@ -27,6 +27,9 @@ export function RappelDepense() {
   )
 }
 
+const COULEUR_80 = '#7c3aed'
+const COULEUR_20 = '#e2e8f0'
+
 const TRANCHES = [
   { cle: 'top10', label: 'Top 10', couleur: '#5b94f5' },
   { cle: 'top30', label: 'Top 11 à 30', couleur: '#8fd3a8' },
@@ -40,7 +43,10 @@ function repartition(lignes: { nfr: number; montant: number }[]) {
   const total = v.reduce((s, x) => s + x, 0)
   const somme = (a: number, b: number) => v.slice(a, b).reduce((s, x) => s + x, 0)
   const top10 = somme(0, 10), top30 = somme(10, 30), autres = total - top10 - top30
-  return { total, nb: v.length, montants: { top10, top30, autres } as Record<string, number> }
+  // Règle 20/80 : nombre de fournisseurs qui, du plus gros au plus petit, font 80 % de la dépense.
+  let cum = 0, n80 = 0
+  for (const x of v) { cum += x; n80++; if (cum >= 0.8 * total) break }
+  return { total, nb: v.length, n80, montants: { top10, top30, autres } as Record<string, number> }
 }
 
 /** Concentration des fournisseurs : part de la dépense du Top 10, du Top 11 à 30 et des autres (anneau). */
@@ -68,6 +74,13 @@ export default function ConcentrationFournisseurs() {
       <div className="flex flex-col sm:flex-row items-center gap-6">
         <svg viewBox="0 0 200 200" className="w-52 h-52 shrink-0">
           <g transform="rotate(-90 100 100)">
+            <circle cx="100" cy="100" r={R + W / 2 + 6} fill="none" stroke={COULEUR_20} strokeWidth="6" />
+            <circle
+              cx="100" cy="100" r={R + W / 2 + 6} fill="none" stroke={COULEUR_80} strokeWidth="6"
+              strokeDasharray={`${0.8 * 2 * Math.PI * (R + W / 2 + 6)} ${2 * Math.PI * (R + W / 2 + 6)}`}
+            >
+              <title>Les fournisseurs qui font 80 % de la dépense</title>
+            </circle>
             {arcs.map((a) => (
               <circle
                 key={a.cle}
@@ -100,11 +113,22 @@ export default function ConcentrationFournisseurs() {
                 </tr>
               )
             })}
+            <tr className="align-baseline">
+              <td className="pr-3 pt-3 pb-1" colSpan={3}>
+                <span className="inline-block w-2.5 h-2.5 rounded-full mr-2" style={{ background: COULEUR_80 }} />
+                <b>20/80</b> : {fmt(cur.n80)} fournisseurs ({pc((cur.n80 / cur.nb) * 100)} des actifs) font 80 % de la dépense
+              </td>
+              {prev && prev.total > 0 && (
+                <td className="pt-3 pb-1 text-[11px] text-slate-400">
+                  {libPrev} : {fmt(prev.n80)} ({pc((prev.n80 / prev.nb) * 100)})
+                </td>
+              )}
+            </tr>
           </tbody>
         </table>
       </div>
       <p className="text-[11px] text-slate-400 mt-2">
-        Fournisseurs classés par dépense HT sur {libPeriode}. Plus la part du Top 10 est élevée, plus la dépense dépend de peu de fournisseurs.
+        Fournisseurs classés par dépense HT sur {libPeriode}. Anneau extérieur violet = les fournisseurs qui font 80 % de la dépense (règle 20/80). Plus la part du Top 10 est élevée, plus la dépense dépend de peu de fournisseurs.
       </p>
     </div>
   )
