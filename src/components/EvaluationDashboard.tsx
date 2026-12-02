@@ -26,8 +26,8 @@ import SupplierZoom from './SupplierZoom'
 import { BlacklistBadge } from './Blacklist'
 import BlacklistTab from './BlacklistTab'
 import DepenseTab from './DepenseTab'
-import ConsortiumTab from './ConsortiumTab'
 import ChantiersTab from './ChantiersTab'
+import FicheEvolutionFournisseur from './FicheEvolutionFournisseur'
 import PaiementTab from './PaiementTab'
 import SyntheseTab from './SyntheseTab'
 import AnalyseFournisseursTab from './AnalyseFournisseursTab'
@@ -465,6 +465,8 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
   const [view, setView] = useState<SousSectionView>(visibleTabs[0]?.view ?? 'overview')
   const [filters, setFilters] = useState<GlobalFilters | null>(null)
   const [zoomNom, setZoomNom] = useState<string | null>(null)
+  // Page « Évolution » d'un fournisseur (clic sur un nom dans les tableaux de l'Analyse Dépense).
+  const [evolNom, setEvolNom] = useState<string | null>(null)
   // true seulement quand ouvert via le bouton dédié "Zoom fournisseur évaluation" — tout autre
   // point d'entrée (clic sur un nom de fournisseur ailleurs dans le dashboard) ouvre le zoom
   // complet, voir handleZoom ci-dessous.
@@ -560,19 +562,19 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
 
       {view === 'blacklist' && <BlacklistTab all={allFull ?? all} blacklist={blacklist} onZoom={handleZoom} />}
 
-      {view === 'depense' && <DepenseTab onZoom={handleZoom} />}
+      {view === 'depense' && <DepenseTab onZoom={setEvolNom} />}
 
-      {view === 'synthese' && <SyntheseTab onZoom={handleZoom} onOuvrirContrats={can(profile, 'canViewContrats') ? () => selectView('contrats') : undefined} />}
+      {view === 'synthese' && <SyntheseTab onZoom={setEvolNom} onOuvrirContrats={can(profile, 'canViewContrats') ? () => selectView('contrats') : undefined} />}
 
-      {view === 'analyseFournisseurs' && <AnalyseFournisseursTab onZoom={handleZoom} />}
+      {view === 'analyseFournisseurs' && <AnalyseFournisseursTab onZoom={setEvolNom} />}
 
-      {view === 'chantiers' && <ChantiersTab />}
+      {view === 'chantiers' && <ChantiersTab onZoom={setEvolNom} />}
 
-      {view === 'paiement' && <PaiementTab onZoom={handleZoom} />}
+      {view === 'paiement' && <PaiementTab onZoom={setEvolNom} />}
 
-      {view === 'contrats' && <ContratsTab onZoom={handleZoom} />}
+      {view === 'contrats' && <ContratsTab onZoom={setEvolNom} />}
 
-      {view === 'requete' && <RequeteTab onZoom={handleZoom} />}
+      {view === 'requete' && <RequeteTab onZoom={setEvolNom} />}
 
       {view === 'formulaire' && <FormulaireEvaluationTab peutSupprimer={isAdminProfile(profile)} />}
 
@@ -580,7 +582,7 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
 
       {view === 'zoomFournisseur' && <ZoomLanding evaluationOnly={false} onOpen={() => { setZoomEvaluationOnly(false); setZoomNom('') }} />}
 
-      {view === 'consortium' && <ConsortiumTab />}
+      {evolNom !== null && <FicheEvolutionFournisseur nom={evolNom} all={allFull ?? all} onClose={() => setEvolNom(null)} onFiche={handleZoom} />}
 
       {zoomNom !== null && (
         <SupplierZoom

@@ -67,7 +67,7 @@ function Section({ titre, onExcel, children, aide }: { titre: string; onExcel?: 
   )
 }
 
-export default function ChantiersTab() {
+export default function ChantiersTab({ onZoom }: { onZoom?: (nom: string) => void }) {
   const [fournisseurs, setFournisseurs] = useState<DepenseFournisseur[] | null>(null)
   const [partielles, setPartielles] = useState<string[]>([])
   const partage = useFiltresSpend()
@@ -736,7 +736,7 @@ export default function ChantiersTab() {
         )}
       </Section>
 
-      <DepenseParChantier />
+      <DepenseParChantier onZoom={onZoom} />
     </div>
   )
 }

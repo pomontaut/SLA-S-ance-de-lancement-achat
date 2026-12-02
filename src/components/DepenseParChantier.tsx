@@ -37,11 +37,13 @@ type ChantierDetail = DepenseChantierStats & {
 }
 
 function ChantierTable({
+  onZoom,
   parChantier,
   nbChantiers,
   nbChantiersAvecNom,
   montantTotal,
 }: {
+  onZoom?: (nom: string) => void
   parChantier: ChantierDetail[]
   nbChantiers: number
   nbChantiersAvecNom: number
@@ -108,7 +110,7 @@ function ChantierTable({
                       <tbody>
                         {c.fournisseursDetail.map((f) => (
                           <tr key={f.nfr} className="border-b border-slate-200/60">
-                            <td className="py-1 pr-3">{f.nom}</td>
+                            <td className="py-1 pr-3">{onZoom ? <button className="hover:text-indigo-600 hover:underline text-left" onClick={() => onZoom(f.nom)}>{f.nom}</button> : f.nom}</td>
                             <td className="py-1 pr-3 text-right tabular-nums font-medium">{formatCurrency(f.montant)}</td>
                             <td className="py-1 pr-3 text-right tabular-nums text-slate-500">{pct(f.montant, c.montantTotal)}%</td>
                             <td className="py-1 text-right text-slate-500">{f.nbDocuments} doc.</td>
@@ -137,7 +139,7 @@ function ChantierTable({
   )
 }
 
-export default function DepenseParChantier() {
+export default function DepenseParChantier({ onZoom }: { onZoom?: (nom: string) => void }) {
   const [data, setData] = useState<DepensesGlobal | null>(null)
   const [fournisseurs, setFournisseurs] = useState<DepenseFournisseur[] | null>(null)
   const partage = useFiltresSpend()
@@ -242,7 +244,7 @@ export default function DepenseParChantier() {
         {chantierEff ? (
           <div className="space-y-4">
             <Camembert lignes={chantierEff.rows.map((c) => ({ label: chantierLabel(c.code, c.nom), valeur: c.montantTotal }))} />
-            <ChantierTable parChantier={chantierEff.rows} nbChantiers={chantierEff.rows.length} nbChantiersAvecNom={chantierEff.nbAvecNom} montantTotal={g.montantTotal} />
+            <ChantierTable onZoom={onZoom} parChantier={chantierEff.rows} nbChantiers={chantierEff.rows.length} nbChantiersAvecNom={chantierEff.nbAvecNom} montantTotal={g.montantTotal} />
           </div>
         ) : (
           <p className="text-sm text-slate-500">Chargement…</p>

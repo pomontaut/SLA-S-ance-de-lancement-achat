@@ -39,7 +39,7 @@ interface GroupeAvecMembres extends GroupeTotal {
   membres: string[]
 }
 
-function TopFournisseursTable({ top20, montantTotal }: { top20: { nfr: number; nom: string; montant: number }[]; montantTotal: number }) {
+function TopFournisseursTable({ top20, montantTotal, onZoom }: { top20: { nfr: number; nom: string; montant: number }[]; montantTotal: number; onZoom?: (nom: string) => void }) {
   let cumul = 0
   return (
     <div className="overflow-x-auto">
@@ -59,7 +59,7 @@ function TopFournisseursTable({ top20, montantTotal }: { top20: { nfr: number; n
             return (
               <tr key={f.nfr} className="border-b border-slate-100">
                 <td className="py-1.5 pr-3 text-slate-400">{i + 1}</td>
-                <td className="py-1.5 pr-3 font-medium">{f.nom}</td>
+                <td className="py-1.5 pr-3 font-medium">{onZoom ? <button className="hover:text-indigo-600 hover:underline text-left" onClick={() => onZoom(f.nom)}>{f.nom}</button> : f.nom}</td>
                 <td className="py-1.5 pr-3">{formatCurrency(f.montant)}</td>
                 <td className="py-1.5 pr-3">{pct(f.montant, montantTotal)}%</td>
                 <td className="py-1.5">{pct(cumul, montantTotal)}%</td>
@@ -237,7 +237,7 @@ export default function Top20Depense({ onZoom }: { onZoom: (nom: string) => void
         <p className="text-xs text-slate-500 mb-3">Cliquez un nom pour ouvrir sa fiche fournisseur.</p>
         {top20ForEntite ? (
           <>
-            <TopFournisseursTable top20={top20ForEntite} montantTotal={g.montantTotal} />
+            <TopFournisseursTable top20={top20ForEntite} montantTotal={g.montantTotal} onZoom={onZoom} />
             <div className="mt-2 flex flex-wrap gap-2">
               {top20ForEntite.map((f) => (
                 <button key={f.nfr} className="text-xs text-indigo-600 hover:underline" onClick={() => onZoom(f.nom)}>
