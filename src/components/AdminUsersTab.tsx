@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PermissionKey, Profile } from '../types'
 import { listProfiles, updateProfilePermissions } from '../data/db'
-import { createUserAccount, deleteUserAccount, resendUserInvite, resetUserPassword } from '../lib/adminUsers'
+import { createUserAccount, deleteUserAccount, lancerControleEvaluations, resendUserInvite, resetUserPassword } from '../lib/adminUsers'
+import type { ControleEvaluationsResultat } from '../lib/adminUsers'
 import { PERMISSIONS, SECTIONS } from '../data/permissions'
 
 /** Case à cocher « tout / rien / partiel » pour une section entière. */
@@ -357,6 +358,42 @@ function UserCard({
   )
 }
 
+/** Alerte de fin d'année : chantiers avec dépense mais sans évaluation. Envoi automatique le 31.12 (pg_cron) ; ici : aperçu et envoi manuel. */
+function ControleEvaluationsChantiers() {
+  const [annee, setAnnee] = useState(String(new Date().getFullYear()))
+  const [busy, setBusy] = useState(false)
+  const [resultat, setResultat] = useState<ControleEvaluationsResultat | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  async function lancer(dryRun: boolean) {
+    if (!dryRun && !confirm(`Envoyer maintenant le contrôle ${annee} par e-mail à l'administrateur ?`)) return
+    setBusy(true); setErreur(null); setResultat(null)
+    try { setResultat(await lancerControleEvaluations(annee, dryRun)) } catch (e) { setErreur((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="card space-y-2">
+      <h3 className="font-semibold">Contrôle des évaluations par chantier</h3>
+      <p className="text-xs text-slate-500">
+        Le 31 décembre, un e-mail est envoyé automatiquement à l'administrateur avec, par entité, les chantiers qui ont une dépense dans l'année mais
+        aucun fournisseur évalué (n° de chantier et dépense HT). Vous pouvez aussi le lancer à la main.
+      </p>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <input className="input !w-24" value={annee} onChange={(e) => setAnnee(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+        <button className="btn-secondary" disabled={busy || annee.length !== 4} onClick={() => lancer(true)}>Aperçu (sans e-mail)</button>
+        <button className="btn-primary" disabled={busy || annee.length !== 4} onClick={() => lancer(false)}>Envoyer l'e-mail maintenant</button>
+        {busy && <span className="text-xs text-slate-500">En cours…</span>}
+      </div>
+      {erreur && <div className="text-sm text-red-600">{erreur}</div>}
+      {resultat && (
+        <div className="text-sm text-slate-700">
+          {resultat.chantiersAvecDepense} chantiers avec dépense en {resultat.annee}, <b>{resultat.chantiersSansEvaluation}</b> sans évaluation
+          {Object.keys(resultat.parEntite).length > 0 && ` (${Object.entries(resultat.parEntite).map(([e, n]) => `${e} : ${n}`).join(' · ')})`}.
+          {resultat.envoyeA ? ` E-mail envoyé à ${resultat.envoyeA}.` : ' Aperçu : aucun e-mail envoyé.'}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function AdminUsersTab() {
   const [profiles, setProfiles] = useState<Profile[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -386,6 +423,8 @@ export default function AdminUsersTab() {
       </div>
 
       <CreateUserForm onCreated={refresh} />
+
+      <ControleEvaluationsChantiers />
 
       {error && <div className="text-sm text-red-600">{error}</div>}
 

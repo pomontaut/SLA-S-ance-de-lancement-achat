@@ -60,3 +60,26 @@ export async function resendUserInvite(userId: string): Promise<{ password: stri
 export async function deleteUserAccount(userId: string): Promise<void> {
   await invoke({ action: 'delete', userId })
 }
+
+export interface ControleEvaluationsResultat {
+  ok: boolean
+  annee: string
+  chantiersAvecDepense: number
+  chantiersSansEvaluation: number
+  parEntite: Record<string, number>
+  envoyeA?: string
+  dryRun?: boolean
+}
+
+/** Contrôle des chantiers sans évaluation (Edge Function « controle-evaluations-chantiers ») : aperçu (dryRun) ou envoi de l'e-mail à l'administrateur. */
+export async function lancerControleEvaluations(annee: string, dryRun: boolean): Promise<ControleEvaluationsResultat> {
+  const { data, error } = await requireClient().functions.invoke('controle-evaluations-chantiers', { body: { annee, dryRun } })
+  if (error) {
+    // Le détail de l'erreur (secret manquant, e-mail refusé…) est dans le corps de la réponse.
+    const ctx = (error as { context?: Response }).context
+    const detail = ctx ? await ctx.json().then((j: { error?: string }) => j.error).catch(() => undefined) : undefined
+    throw new Error(detail ?? (error as Error).message)
+  }
+  if (data?.error) throw new Error(data.error)
+  return data as ControleEvaluationsResultat
+}
