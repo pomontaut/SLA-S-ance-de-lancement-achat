@@ -12,6 +12,7 @@ import Top50Fournisseurs from './Top50Fournisseurs'
 import ActiviteFournisseurs from './ActiviteFournisseurs'
 import HaussesBaisses from './HaussesBaisses'
 import Top20Depense from './Top20Depense'
+import EvolutionFournisseurs from './EvolutionFournisseurs'
 import ConcentrationFournisseurs, { RappelDepense } from './ConcentrationFournisseurs'
 import { contratDe, sousContrat } from '../data/sousContrat'
 
@@ -206,6 +207,8 @@ export default function AnalyseFournisseursTab({ onZoom }: { onZoom?: (nom: stri
       <RappelDepense />
 
       <ActiviteFournisseurs onZoom={onZoom} />
+
+      <EvolutionFournisseurs />
 
       <ConcentrationFournisseurs />
 
