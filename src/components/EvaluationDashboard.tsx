@@ -34,7 +34,6 @@ import AnalyseFournisseursTab from './AnalyseFournisseursTab'
 import RequeteTab from './RequeteTab'
 import ContratsTab from './ContratsTab'
 import { BarreFiltresSpend, FiltresSpendProvider } from './FiltresSpend'
-import FormulaireEvaluationTab from './FormulaireEvaluationTab'
 
 function formatCurrency(value: number | null): string {
   if (value == null) return 'Non disponible'
@@ -418,7 +417,7 @@ const SECTION_INTRO: Record<SectionKey, { titre: string; texte: string }> = {
     titre: 'Analyse Dépense',
     texte: "Charges d'achat du plan comptable (journal COFI), montants HT. Parcours : Synthèse → répartition → fournisseurs → chantiers → paiement.",
   },
-  bfa: { titre: 'Suivi BFA', texte: '' },
+  formulaire: { titre: "Formulaire d'évaluation", texte: '' },
 }
 
 /** Page d'accueil d'un « Zoom fournisseur » : la fenêtre de zoom s'ouvre par-dessus ; ce bouton la rouvre. */
@@ -576,7 +575,6 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
 
       {view === 'requete' && <RequeteTab onZoom={setEvolNom} />}
 
-      {view === 'formulaire' && <FormulaireEvaluationTab peutSupprimer={isAdminProfile(profile)} />}
 
       {view === 'zoomEvaluation' && <ZoomLanding evaluationOnly onOpen={() => { setZoomEvaluationOnly(true); setZoomNom('') }} />}
 

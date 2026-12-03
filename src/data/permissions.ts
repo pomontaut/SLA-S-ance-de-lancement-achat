@@ -13,7 +13,7 @@ export function isAdminProfile(profile: Profile | null): boolean {
 // Chaque sous-section a son propre droit ; une section est visible si au moins une de ses sous-sections
 // l'est. L'administration (comptes et accès) est réservée aux administrateurs.
 
-export type SectionKey = 'evaluation' | 'depense' | 'bfa'
+export type SectionKey = 'evaluation' | 'depense' | 'formulaire'
 
 export type SousSectionView =
   | 'overview'
@@ -55,7 +55,6 @@ export const SECTIONS: SectionDef[] = [
       { view: 'comparaison', label: '⚖️ Comparaison des secteurs', permission: 'canViewComparaison' },
       { view: 'zoomEvaluation', label: '🔍 Zoom fournisseur', permission: 'canViewZoomEvaluation' },
       { view: 'blacklist', label: '🚫 Blacklist', permission: 'canViewBlacklist' },
-      { view: 'formulaire', label: "📝 Formulaire d'évaluation", permission: 'canViewFormulaire' },
     ],
   },
   {
@@ -72,6 +71,11 @@ export const SECTIONS: SectionDef[] = [
       { view: 'requete', label: '🔎 Requête', permission: 'canViewRequete' },
       { view: 'zoomFournisseur', label: '🔍 Zoom fournisseur', permission: 'canViewZoomFournisseur' },
     ],
+  },
+  {
+    key: 'formulaire',
+    label: "Formulaire d'évaluation",
+    subs: [{ view: 'formulaire', label: "📝 Formulaire d'évaluation", permission: 'canViewFormulaire' }],
   },
 ]
 

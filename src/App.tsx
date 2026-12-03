@@ -9,11 +9,12 @@ import DossiersList from './components/DossiersList'
 import Workspace from './components/Workspace'
 import FournisseursAnnuaire from './components/FournisseursAnnuaire'
 import EvaluationDashboard from './components/EvaluationDashboard'
+import FormulaireEvaluationTab from './components/FormulaireEvaluationTab'
 import AdminUsersTab from './components/AdminUsersTab'
 import LoginScreen from './components/LoginScreen'
 import ChangePasswordScreen from './components/ChangePasswordScreen'
 
-type View = 'dossiers' | 'fournisseurs' | 'evaluation' | 'depense' | 'admin'
+type View = 'formulaire' | 'dossiers' | 'fournisseurs' | 'evaluation' | 'depense' | 'admin'
 
 // Fonctionnalités mises en pause indépendamment des droits par compte (voir historique de
 // l'app) — repasser à true pour les rendre à nouveau accessibles aux comptes qui y ont droit.
@@ -24,6 +25,7 @@ function visibleViews(profile: Profile): View[] {
   const views: View[] = []
   if (canViewSection(profile, 'evaluation')) views.push('evaluation')
   if (canViewSection(profile, 'depense')) views.push('depense')
+  if (canViewSection(profile, 'formulaire')) views.push('formulaire')
   if (FEATURE_SEANCE_LANCEMENT_ENABLED && profile.canViewSeanceLancement) views.push('dossiers')
   if (FEATURE_FOURNISSEURS_ENABLED && profile.canViewFournisseurs) views.push('fournisseurs')
   if (isAdminProfile(profile)) views.push('admin')
@@ -33,6 +35,7 @@ function visibleViews(profile: Profile): View[] {
 const VIEW_LABELS: Record<View, string> = {
   evaluation: 'Évaluation',
   depense: 'Analyse Dépense',
+  formulaire: "Formulaire d'évaluation",
   dossiers: 'Séance de lancement achats',
   fournisseurs: 'Fournisseurs',
   admin: 'Administration',
@@ -187,6 +190,8 @@ export default function App() {
         <FournisseursAnnuaire />
       ) : view === 'evaluation' || view === 'depense' ? (
         <EvaluationDashboard key={view} profile={profile} section={view} />
+      ) : view === 'formulaire' ? (
+        <FormulaireEvaluationTab peutSupprimer={isAdminProfile(profile)} />
       ) : view === 'admin' ? (
         <AdminUsersTab />
       ) : view === 'dossiers' ? (
