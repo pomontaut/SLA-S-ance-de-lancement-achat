@@ -23,8 +23,8 @@ const FEATURE_FOURNISSEURS_ENABLED = false
 
 function visibleViews(profile: Profile): View[] {
   const views: View[] = []
-  if (canViewSection(profile, 'evaluation')) views.push('evaluation')
   if (canViewSection(profile, 'formulaire')) views.push('formulaire')
+  if (canViewSection(profile, 'evaluation')) views.push('evaluation')
   if (canViewSection(profile, 'depense')) views.push('depense')
   if (FEATURE_SEANCE_LANCEMENT_ENABLED && profile.canViewSeanceLancement) views.push('dossiers')
   if (FEATURE_FOURNISSEURS_ENABLED && profile.canViewFournisseurs) views.push('fournisseurs')

@@ -47,6 +47,11 @@ export interface SectionDef {
 
 export const SECTIONS: SectionDef[] = [
   {
+    key: 'formulaire',
+    label: "Formulaire d'évaluation",
+    subs: [{ view: 'formulaire', label: "📝 Formulaire d'évaluation", permission: 'canViewFormulaire' }],
+  },
+  {
     key: 'evaluation',
     label: 'Évaluation',
     subs: [
@@ -56,11 +61,6 @@ export const SECTIONS: SectionDef[] = [
       { view: 'zoomEvaluation', label: '🔍 Zoom fournisseur', permission: 'canViewZoomEvaluation' },
       { view: 'blacklist', label: '🚫 Blacklist', permission: 'canViewBlacklist' },
     ],
-  },
-  {
-    key: 'formulaire',
-    label: "Formulaire d'évaluation",
-    subs: [{ view: 'formulaire', label: "📝 Formulaire d'évaluation", permission: 'canViewFormulaire' }],
   },
   {
     key: 'depense',
