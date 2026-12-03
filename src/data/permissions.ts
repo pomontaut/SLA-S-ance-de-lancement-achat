@@ -58,6 +58,11 @@ export const SECTIONS: SectionDef[] = [
     ],
   },
   {
+    key: 'formulaire',
+    label: "Formulaire d'évaluation",
+    subs: [{ view: 'formulaire', label: "📝 Formulaire d'évaluation", permission: 'canViewFormulaire' }],
+  },
+  {
     key: 'depense',
     label: 'Analyse Dépense',
     // Ordre logique : où en est-on ? (synthèse) > d'où vient la dépense ? > avec qui ? > sur quels chantiers ? > comment paie-t-on ? > détail.
@@ -71,11 +76,6 @@ export const SECTIONS: SectionDef[] = [
       { view: 'requete', label: '🔎 Requête', permission: 'canViewRequete' },
       { view: 'zoomFournisseur', label: '🔍 Zoom fournisseur', permission: 'canViewZoomFournisseur' },
     ],
-  },
-  {
-    key: 'formulaire',
-    label: "Formulaire d'évaluation",
-    subs: [{ view: 'formulaire', label: "📝 Formulaire d'évaluation", permission: 'canViewFormulaire' }],
   },
 ]
 
