@@ -73,11 +73,6 @@ export const SECTIONS: SectionDef[] = [
       { view: 'zoomFournisseur', label: '🔍 Zoom fournisseur', permission: 'canViewZoomFournisseur' },
     ],
   },
-  {
-    key: 'bfa',
-    label: 'Suivi BFA',
-    subs: [{ view: 'bfa', label: 'Suivi BFA', permission: 'canViewBfa' }],
-  },
 ]
 
 export interface PermissionDef {

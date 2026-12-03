@@ -9,12 +9,11 @@ import DossiersList from './components/DossiersList'
 import Workspace from './components/Workspace'
 import FournisseursAnnuaire from './components/FournisseursAnnuaire'
 import EvaluationDashboard from './components/EvaluationDashboard'
-import SuiviBfaTab from './components/SuiviBfaTab'
 import AdminUsersTab from './components/AdminUsersTab'
 import LoginScreen from './components/LoginScreen'
 import ChangePasswordScreen from './components/ChangePasswordScreen'
 
-type View = 'dossiers' | 'fournisseurs' | 'evaluation' | 'depense' | 'bfa' | 'admin'
+type View = 'dossiers' | 'fournisseurs' | 'evaluation' | 'depense' | 'admin'
 
 // Fonctionnalités mises en pause indépendamment des droits par compte (voir historique de
 // l'app) — repasser à true pour les rendre à nouveau accessibles aux comptes qui y ont droit.
@@ -25,7 +24,6 @@ function visibleViews(profile: Profile): View[] {
   const views: View[] = []
   if (canViewSection(profile, 'evaluation')) views.push('evaluation')
   if (canViewSection(profile, 'depense')) views.push('depense')
-  if (canViewSection(profile, 'bfa')) views.push('bfa')
   if (FEATURE_SEANCE_LANCEMENT_ENABLED && profile.canViewSeanceLancement) views.push('dossiers')
   if (FEATURE_FOURNISSEURS_ENABLED && profile.canViewFournisseurs) views.push('fournisseurs')
   if (isAdminProfile(profile)) views.push('admin')
@@ -35,7 +33,6 @@ function visibleViews(profile: Profile): View[] {
 const VIEW_LABELS: Record<View, string> = {
   evaluation: 'Évaluation',
   depense: 'Analyse Dépense',
-  bfa: 'Suivi BFA',
   dossiers: 'Séance de lancement achats',
   fournisseurs: 'Fournisseurs',
   admin: 'Administration',
@@ -190,8 +187,6 @@ export default function App() {
         <FournisseursAnnuaire />
       ) : view === 'evaluation' || view === 'depense' ? (
         <EvaluationDashboard key={view} profile={profile} section={view} />
-      ) : view === 'bfa' ? (
-        <SuiviBfaTab />
       ) : view === 'admin' ? (
         <AdminUsersTab />
       ) : view === 'dossiers' ? (
