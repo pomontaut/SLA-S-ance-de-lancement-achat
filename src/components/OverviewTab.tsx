@@ -97,7 +97,7 @@ export default function OverviewTab({
       </div>
 
       <div className="card">
-        <h3 className="font-semibold mb-3">Évolution comparée par secteur</h3>
+        <h3 className="font-semibold mb-3">Évolution comparée par section</h3>
         <MultiLineChart series={trend} />
       </div>
 

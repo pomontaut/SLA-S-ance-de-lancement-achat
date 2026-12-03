@@ -131,7 +131,7 @@ function MiniTrend({ history, generalSeries }: { history: EvalRecord[]; generalS
           {general.length > 0 && (
             <div className="flex items-center gap-1.5 text-xs text-slate-600">
               <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: secteurColor('Général') }} />
-              Général (moyenne tous secteurs)
+              Général (moyenne toutes sections)
             </div>
           )}
         </div>
@@ -140,7 +140,7 @@ function MiniTrend({ history, generalSeries }: { history: EvalRecord[]; generalS
   )
 }
 
-/** Pour un même critère, empile les barres de chaque secteur directement l'une sous
+/** Pour un même critère, empile les barres de chaque section directement l'une sous
  * l'autre (plutôt que deux graphiques côte à côte non alignés) pour comparer d'un
  * coup d'œil les secteurs qui partagent le même libellé de critère. */
 function PairedCriteriaChart({
@@ -535,7 +535,7 @@ export default function SupplierZoom({
               {secteursDisponibles.length > 0 && (
                 <div className="flex flex-wrap items-center gap-3 bg-slate-50 rounded-lg p-3">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs uppercase text-slate-500 mr-1">Secteurs</span>
+                    <span className="text-xs uppercase text-slate-500 mr-1">Sections</span>
                     {secteursDisponibles.map((s) => {
                       const active = filterSecteurs.includes(s)
                       return (
@@ -641,7 +641,7 @@ export default function SupplierZoom({
                       </thead>
                       <tbody>
                         <tr className="border-b border-slate-100">
-                          <td className="py-1.5 pr-3 text-slate-600">Secteur</td>
+                          <td className="py-1.5 pr-3 text-slate-600">Section</td>
                           <td className="py-1.5 pr-3">{recA?.secteur ?? '—'}</td>
                           <td className="py-1.5">{recB?.secteur ?? '—'}</td>
                         </tr>
@@ -721,7 +721,7 @@ export default function SupplierZoom({
                                   className="inline-block w-2.5 h-2.5 rounded-full"
                                   style={{ backgroundColor: secteurColor('Général') }}
                                 />
-                                Général (moyenne tous secteurs)
+                                Général (moyenne toutes sections)
                               </button>
                             )
                           })()}
@@ -756,7 +756,7 @@ export default function SupplierZoom({
                 <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr className="text-left text-xs uppercase text-slate-500 border-b border-slate-200">
-                      <th className="py-1.5 pr-2">Secteur</th>
+                      <th className="py-1.5 pr-2">Section</th>
                       <th className="py-1.5 pr-2">Année</th>
                       <th className="py-1.5 pr-2">Note</th>
                       {!evaluationOnly && <th className="py-1.5 pr-2">Montant</th>}

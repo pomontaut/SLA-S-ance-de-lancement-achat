@@ -24,7 +24,7 @@ export default function FilterBar({
   return (
     <div className="card space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs uppercase text-slate-500 w-20">Secteurs</span>
+        <span className="text-xs uppercase text-slate-500 w-20">Sections</span>
         {SECTEURS.map((s) => {
           const active = filters.secteurs.includes(s)
           return (

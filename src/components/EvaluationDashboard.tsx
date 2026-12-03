@@ -204,7 +204,7 @@ function SecteurTab({
       </div>
 
       {!kpis || kpis.fournisseursEvalues === 0 ? (
-        <p className="text-sm text-slate-500">Aucune donnée pour ce secteur / cette année.</p>
+        <p className="text-sm text-slate-500">Aucune donnée pour cette section / cette année.</p>
       ) : (
         <>
           <div className="space-y-4">
@@ -306,7 +306,7 @@ function SecteurTab({
                   </p>
                 </>
               ) : (
-                <p className="text-sm text-slate-500">Détail par critère non disponible pour ce secteur/année.</p>
+                <p className="text-sm text-slate-500">Détail par critère non disponible pour cette section/année.</p>
               )}
             </div>
             <div className="card">
@@ -321,7 +321,7 @@ function SecteurTab({
                   max={5}
                 />
               ) : (
-                <p className="text-sm text-slate-500">Pas de catégorisation par famille disponible pour ce secteur/année.</p>
+                <p className="text-sm text-slate-500">Pas de catégorisation par famille disponible pour cette section/année.</p>
               )}
             </div>
           </div>
@@ -411,7 +411,7 @@ const SECTION_INTRO: Record<SectionKey, { titre: string; texte: string }> = {
   evaluation: {
     titre: 'Évaluation fournisseurs',
     texte:
-      "Historique 2017-2025 consolidé (import statique). La richesse des données (CA, critères, nombre d'évaluateurs) varie selon secteurs/années : « Non disponible » plutôt qu'une estimation.",
+      "Historique 2017-2025 consolidé (import statique). La richesse des données (CA, critères, nombre d'évaluateurs) varie selon sections/années : « Non disponible » plutôt qu'une estimation.",
   },
   depense: {
     titre: 'Analyse Dépense',
@@ -426,7 +426,7 @@ function ZoomLanding({ evaluationOnly, onOpen }: { evaluationOnly: boolean; onOp
     <div className="card text-center py-10 space-y-3">
       <p className="text-sm text-slate-600">
         {evaluationOnly
-          ? "Zoom sur un fournisseur : historique de ses évaluations par secteur et par année."
+          ? "Zoom sur un fournisseur : historique de ses évaluations par section et par année."
           : 'Zoom sur un fournisseur : évaluations, dépense, chantiers, documents et indicateurs détaillés.'}
       </p>
       <button className="btn-primary" onClick={onOpen}>
@@ -533,7 +533,7 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
               <option key={a} value={a}>{a}</option>
             ))}
           </select>
-          <span className="text-xs text-slate-400">Suivie par « Analyse par secteur » et « Comparaison des secteurs »</span>
+          <span className="text-xs text-slate-400">Suivie par « Analyse par section » et « Comparaison des sections »</span>
         </div>
       )}
 

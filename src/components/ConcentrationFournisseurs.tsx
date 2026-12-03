@@ -17,7 +17,7 @@ export function RappelDepense() {
       <span className="text-xs uppercase text-slate-500">Rappel de la dépense — {libPeriode}</span>
       <span className="text-2xl font-bold text-indigo-600 tabular-nums">{fmt(t.cur.total)} <span className="text-sm font-medium text-slate-400">CHF HT</span></span>
       {v != null && (
-        <span className={`text-sm font-semibold ${v >= 0 ? 'text-orange-600' : 'text-red-600'}`} title={`Évolution de la dépense par rapport à ${libPrev}`}>
+        <span className={`text-sm font-semibold ${v >= 0 ? 'text-green-600' : 'text-red-600'}`} title={`Évolution de la dépense par rapport à ${libPrev}`}>
           {v >= 0 ? '▲ +' : '▼ −'}{Math.abs(v).toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
         </span>
       )}
@@ -46,7 +46,7 @@ function repartition(lignes: { nfr: number; montant: number }[]) {
   // Règle 20/80 : nombre de fournisseurs qui, du plus gros au plus petit, font 80 % de la dépense.
   let cum = 0, n80 = 0
   for (const x of v) { cum += x; n80++; if (cum >= 0.8 * total) break }
-  return { total, nb: v.length, n80, montants: { top10, top30, autres } as Record<string, number> }
+  return { total, nb: v.length, n80, montant80: cum, montants: { top10, top30, autres } as Record<string, number> }
 }
 
 /** Concentration des fournisseurs : part de la dépense du Top 10, du Top 11 à 30 et des autres (anneau). */
@@ -116,11 +116,11 @@ export default function ConcentrationFournisseurs() {
             <tr className="align-baseline">
               <td className="pr-3 pt-3 pb-1" colSpan={3}>
                 <span className="inline-block w-2.5 h-2.5 rounded-full mr-2" style={{ background: COULEUR_80 }} />
-                <b>20/80</b> : {fmt(cur.n80)} fournisseurs ({pc((cur.n80 / cur.nb) * 100)} des actifs) font 80 % de la dépense
+                <b>20/80</b> : {fmt(cur.n80)} fournisseurs ({pc((cur.n80 / cur.nb) * 100)} des actifs) font 80 % de la dépense, soit CHF {fmt(cur.montant80)} sur {fmt(cur.total)}
               </td>
               {prev && prev.total > 0 && (
                 <td className="pt-3 pb-1 text-[11px] text-slate-400">
-                  {libPrev} : {fmt(prev.n80)} ({pc((prev.n80 / prev.nb) * 100)})
+                  {libPrev} : {fmt(prev.n80)} ({pc((prev.n80 / prev.nb) * 100)}) · CHF {fmt(prev.montant80)}
                 </td>
               )}
             </tr>

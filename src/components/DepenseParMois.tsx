@@ -17,7 +17,7 @@ function Evo({ cur, prev }: { cur: number; prev: number }) {
   if (v == null) return <span className="text-slate-300">—</span>
   const hausse = v >= 0
   return (
-    <span className={`font-semibold whitespace-nowrap ${hausse ? 'text-orange-600' : 'text-red-600'}`}>
+    <span className={`font-semibold whitespace-nowrap ${hausse ? 'text-green-600' : 'text-red-600'}`}>
       {hausse ? '▲ +' : '▼ −'}{Math.abs(v).toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
     </span>
   )
@@ -190,6 +190,7 @@ export default function DepenseParMois({ onZoom }: { onZoom?: (nom: string) => v
   const anneeEnCours = annees.length ? annees[annees.length - 1] : ''
   const [choix, setChoix] = useState<string[] | null>(null)
   const [memePeriode, setMemePeriode] = useState(true)
+  const [glissant, setGlissant] = useState(false)
   const [detail, setDetail] = useState<{ annee: string; mois: number } | null>(null)
   const selection = choix ?? (anneeEnCours ? [anneeEnCours, String(Number(anneeEnCours) - 1)].filter((a) => annees.includes(a)) : [])
 
@@ -200,6 +201,23 @@ export default function DepenseParMois({ onZoom }: { onZoom?: (nom: string) => v
     for (const l of base) if (l.annee === anneeEnCours && l.montant !== 0 && l.mois > m) m = l.mois
     return m < 0 ? 11 : m
   }, [base, anneeEnCours, partielles])
+
+  // 12 mois glissants : les 12 derniers mois (du plus ancien au plus récent) vs les 12 mois précédents.
+  const glis = useMemo(() => {
+    if (!anneeEnCours) return null
+    const fin = Number(anneeEnCours) * 12 + moisMax
+    const idx = (decal: number) => Array.from({ length: 12 }, (_, k) => fin - decal - (11 - k))
+    const val = (ids: number[]) => ids.map((i) => base.filter((l) => l.annee === String(Math.floor(i / 12)) && l.mois === i % 12).reduce((t, l) => t + l.montant, 0))
+    const cur = idx(0), prev = idx(12)
+    return {
+      cur, prev,
+      etiquettes: cur.map((i) => `${MOIS_COURTS[i % 12].replace('.', '')} ${String(Math.floor(i / 12)).slice(2)}`),
+      series: [
+        { cle: 'prev', label: '12 mois précédents', valeurs: val(prev) },
+        { cle: 'cur', label: `12 derniers mois (jusqu'à ${MOIS_COURTS[moisMax]} ${anneeEnCours})`, valeurs: val(cur) },
+      ],
+    }
+  }, [base, anneeEnCours, moisMax])
 
   const series = useMemo(() => {
     const dernier = memePeriode ? moisMax : 11
@@ -219,7 +237,11 @@ export default function DepenseParMois({ onZoom }: { onZoom?: (nom: string) => v
       </div>
       <p className="text-xs text-slate-500 mb-2">Cliquez une barre pour le détail du mois. Cochez plusieurs années pour les comparer.</p>
       <div className="flex flex-wrap items-center gap-2 mb-2 text-xs">
-        {annees.map((a) => (
+        <label className="inline-flex items-center gap-1 mr-2 text-slate-600">
+          <input type="checkbox" checked={glissant} onChange={(e) => setGlissant(e.target.checked)} />
+          12 mois glissants
+        </label>
+        {!glissant && annees.map((a) => (
           <button
             key={a}
             type="button"
@@ -229,14 +251,20 @@ export default function DepenseParMois({ onZoom }: { onZoom?: (nom: string) => v
             {a}{partielles.includes(a) ? ' (partielle)' : ''}
           </button>
         ))}
-        {partielles.includes(anneeEnCours) && (
+        {!glissant && partielles.includes(anneeEnCours) && (
           <label className="inline-flex items-center gap-1 ml-2 text-slate-600">
             <input type="checkbox" checked={memePeriode} onChange={(e) => setMemePeriode(e.target.checked)} />
             Même période pour toutes les années (janv.–{MOIS_COURTS[moisMax]})
           </label>
         )}
       </div>
-      {series.length === 0 ? (
+      {glissant && glis ? (
+        <MoisChart
+          mois={glis.etiquettes}
+          series={glis.series}
+          onBarre={(c, m) => { const i = (c === 'cur' ? glis.cur : glis.prev)[m]; setDetail({ annee: String(Math.floor(i / 12)), mois: i % 12 }) }}
+        />
+      ) : series.length === 0 ? (
         <p className="text-sm text-slate-500">Sélectionnez au moins une année.</p>
       ) : (
         <MoisChart mois={MOIS_COURTS.map((m) => m.replace('.', ''))} series={series} onBarre={(a, m) => setDetail({ annee: a, mois: m })} />

@@ -323,7 +323,7 @@ export default function AnalyseFournisseursTab({ onZoom }: { onZoom?: (nom: stri
                     <td className="py-1 px-2 text-right tabular-nums font-semibold">{fmt(l.cur)}</td>
                     {comparer && (
                       <td className="py-1 px-2 text-right">
-                        {v == null ? <span className="text-slate-300">—</span> : <span className={`font-semibold ${v >= 0 ? 'text-orange-600' : 'text-teal-600'}`}>{v >= 0 ? '▲' : '▼'} {fmt1(Math.abs(v))} %</span>}
+                        {v == null ? <span className="text-slate-300">—</span> : <span className={`font-semibold ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{v >= 0 ? '▲' : '▼'} {fmt1(Math.abs(v))} %</span>}
                       </td>
                     )}
                     <td className="py-1 px-2 text-right tabular-nums text-slate-500">

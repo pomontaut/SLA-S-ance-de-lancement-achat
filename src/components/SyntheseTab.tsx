@@ -21,7 +21,7 @@ function Delta({ cur, prev }: { cur: number; prev: number }) {
   if (v == null) return <span className="text-slate-300">—</span>
   const hausse = v >= 0
   return (
-    <span className={`text-xs font-semibold whitespace-nowrap ${hausse ? 'text-orange-600' : 'text-teal-600'}`}>
+    <span className={`text-xs font-semibold whitespace-nowrap ${hausse ? 'text-green-600' : 'text-red-600'}`}>
       {hausse ? '▲' : '▼'} {fmt1(Math.abs(v))} %
     </span>
   )

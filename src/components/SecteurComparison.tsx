@@ -108,8 +108,8 @@ export default function SecteurComparison({ all, secteurStats, annee }: { all: E
   const [anneeA, setAnneeA] = useState(annee)
   const [anneeB, setAnneeB] = useState(annee - 1)
 
-  // Quand on change de secteur en mode "2 années", recale les deux années sélectionnées
-  // sur les deux plus récentes réellement disponibles pour ce secteur.
+  // Quand on change de section en mode "2 années", recale les deux années sélectionnées
+  // sur les deux plus récentes réellement disponibles pour cette section.
   useEffect(() => {
     if (anneesSecteurUnique.length === 0) return
     setAnneeA(anneesSecteurUnique[0])
@@ -145,13 +145,13 @@ export default function SecteurComparison({ all, secteurStats, annee }: { all: E
           className={mode === 'secteurs' ? 'btn-primary text-xs py-1' : 'btn-secondary text-xs py-1'}
           onClick={() => setMode('secteurs')}
         >
-          2 secteurs, même année
+          2 sections, même année
         </button>
         <button
           className={mode === 'annees' ? 'btn-primary text-xs py-1' : 'btn-secondary text-xs py-1'}
           onClick={() => setMode('annees')}
         >
-          Même secteur, 2 années
+          Même section, 2 années
         </button>
         <button
           className={mode === 'toutes' ? 'btn-primary text-xs py-1' : 'btn-secondary text-xs py-1'}
@@ -428,7 +428,7 @@ export default function SecteurComparison({ all, secteurStats, annee }: { all: E
           </table>
           <p className="text-xs text-slate-400 mt-3">
             Vue synthétique des 5 entités pour l'année {anneeToutes}. Pour le détail des fournisseurs communs et des
-            plus grands écarts de notation entre deux entités précises, utilise le mode « 2 secteurs, même année ».
+            plus grands écarts de notation entre deux entités précises, utilise le mode « 2 sections, même année ».
           </p>
         </div>
       ) : (
@@ -580,7 +580,7 @@ export default function SecteurComparison({ all, secteurStats, annee }: { all: E
         <p className="text-xs text-slate-400 mt-3">
           « Couverture de la dépense totale du département » n'est pas calculable : la dépense totale par département
           (hors fournisseurs évalués) n'est présente dans aucun fichier fourni. Le "panel fournisseur" utilisé pour le %
-          est le nombre de fournisseurs distincts déjà vus dans l'historique de ce secteur, pas le panel ABACUS complet.
+          est le nombre de fournisseurs distincts déjà vus dans l'historique de cette section, pas le panel ABACUS complet.
         </p>
       </div>
 

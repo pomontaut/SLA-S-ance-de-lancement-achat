@@ -147,7 +147,7 @@ export default function OverviewHeader({
       <div className="card space-y-4">
         <div>
           <div className="text-xs uppercase text-slate-500 mb-2">
-            Analyse par secteurs <span className="normal-case text-slate-400">(plusieurs possibles)</span>
+            Analyse par sections <span className="normal-case text-slate-400">(plusieurs possibles)</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {SECTEUR_BOUTONS.map(({ secteur, label, aide }) => {
@@ -172,7 +172,7 @@ export default function OverviewHeader({
           </div>
           {filters.secteurs.length > 0 && (
             <button className="text-xs text-slate-400 underline mt-2" onClick={() => onChange({ ...filters, secteurs: [] })}>
-              Tous les secteurs
+              Toutes les sections
             </button>
           )}
         </div>

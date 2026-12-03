@@ -61,7 +61,7 @@ function EntryCard({ entry, all, onZoom }: { entry: BlacklistEntry; all: EvalRec
               <table className="w-full text-sm border-collapse">
                 <thead>
                   <tr className="text-left text-xs uppercase text-slate-500 border-b border-slate-200">
-                    <th className="py-1 pr-2">Secteur</th>
+                    <th className="py-1 pr-2">Section</th>
                     <th className="py-1 pr-2">Année</th>
                     <th className="py-1 pr-2">Note</th>
                     <th className="py-1">Montant</th>

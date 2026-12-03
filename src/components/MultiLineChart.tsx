@@ -6,7 +6,7 @@ export default function MultiLineChart({ series }: { series: SecteurTrendSeries[
   const [hover, setHover] = useState<{ s: number; i: number } | null>(null)
   const withPoints = series.filter((s) => s.points.length > 0)
   if (withPoints.length === 0) {
-    return <p className="text-sm text-slate-500">Aucune donnée pour les secteurs sélectionnés.</p>
+    return <p className="text-sm text-slate-500">Aucune donnée pour les sections sélectionnées.</p>
   }
 
   const allAnnees = Array.from(new Set(withPoints.flatMap((s) => s.points.map((p) => p.annee)))).sort((a, b) => a - b)
@@ -26,7 +26,7 @@ export default function MultiLineChart({ series }: { series: SecteurTrendSeries[
   return (
     <div>
       <div className="relative">
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Évolution de la moyenne par secteur">
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Évolution de la moyenne par section">
           {[0, 1, 2, 3, 4, 5].map((v) => (
             <g key={v}>
               <line x1={padding.left} x2={width - padding.right} y1={y(v)} y2={y(v)} stroke="#e2e8f0" strokeWidth={1} />

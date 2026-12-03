@@ -56,8 +56,8 @@ export const SECTIONS: SectionDef[] = [
     label: 'Évaluation',
     subs: [
       { view: 'overview', label: "📊 Vue d'ensemble", permission: 'canViewOverview' },
-      { view: 'secteur', label: '🏭 Analyse par secteur', permission: 'canViewSecteur' },
-      { view: 'comparaison', label: '⚖️ Comparaison des secteurs', permission: 'canViewComparaison' },
+      { view: 'secteur', label: '🏭 Analyse par section', permission: 'canViewSecteur' },
+      { view: 'comparaison', label: '⚖️ Comparaison des sections', permission: 'canViewComparaison' },
       { view: 'zoomEvaluation', label: '🔍 Zoom fournisseur', permission: 'canViewZoomEvaluation' },
       { view: 'blacklist', label: '🚫 Blacklist', permission: 'canViewBlacklist' },
     ],

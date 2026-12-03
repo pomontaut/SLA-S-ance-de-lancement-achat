@@ -52,7 +52,7 @@ function Evo({ v }: { v: number | null }) {
   if (v == null) return <span className="text-slate-300">—</span>
   const hausse = v >= 0
   return (
-    <span className={`font-semibold whitespace-nowrap ${hausse ? 'text-orange-600' : 'text-red-600'}`}>
+    <span className={`font-semibold whitespace-nowrap ${hausse ? 'text-green-600' : 'text-red-600'}`}>
       {hausse ? '▲ +' : '▼ −'}{Math.abs(v).toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
     </span>
   )
