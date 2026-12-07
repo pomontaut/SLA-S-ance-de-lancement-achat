@@ -22,7 +22,7 @@ const FEATURE_SEANCE_LANCEMENT_ENABLED = false
 const FEATURE_FOURNISSEURS_ENABLED = false
 
 // Masquage TEMPORAIRE de l'onglet « Analyse Dépense » à partir de cette date (14h55, heure de Zurich). Mettre null pour le rétablir.
-const MASQUER_DEPENSE_DEPUIS: Date | null = new Date('2026-12-07T14:55:00+01:00')
+const MASQUER_DEPENSE_DEPUIS: Date | null = null
 
 function visibleViews(profile: Profile): View[] {
   const views: View[] = []
