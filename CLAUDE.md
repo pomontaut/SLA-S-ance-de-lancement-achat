@@ -1,4 +1,4 @@
-# Dashboard Achats — Évaluation fournisseur, Analyse dépense, Séance de lancement achats (Induni & Cie SA)
+# Évaluations fournisseurs (ex « Dashboard Achats ») — Évaluation fournisseur, Analyse dépense, Séance de lancement achats (Induni & Cie SA)
 
 App React + Vite + Supabase (Auth + Postgres) hébergée sur Railway (projet `beneficial-curiosity`/`SLA-S-ance-de-lancement-achat`).
 Propriétaire : Pierre-Olivier Montaut (français, direct). Réponses en français, courtes.
@@ -42,10 +42,11 @@ Propriétaire : Pierre-Olivier Montaut (français, direct). Réponses en frança
 - Après un enregistrement on garde entité, n° et nom du chantier (et évaluateur) ; bouton **Réinitialiser** = tout remettre à zéro.
 - **Série d'évaluations par chantier** (idée du propriétaire) : dès qu'un chantier connu est saisi, la liste de ses fournisseurs s'affiche (nom, nb de factures, CA net toutes années, panier moyen — `src/data/chantierDepense.ts`) avec une **coche automatique pour ceux ≥ 10'000 CHF** (`SEUIL_EVALUATION_CHF`, modifiable à la main). « Valider la sélection » → le 1er fournisseur s'affiche dans le formulaire (famille proposée d'après sa famille d'achat), « Enregistrer et suivant → » enregistre et passe au suivant (« Passer ce fournisseur » sans enregistrer), jusqu'au message **« Vous avez terminé l'évaluation fournisseur pour ce chantier. »**. Badge « déjà évalué » si une évaluation existe pour ce chantier + fournisseur. **Période d'analyse** du CA : année en cours par défaut (janv.–déc.), réglable de mois/année à mois/année (+ « Année précédente », « Toutes années ») ; la coche automatique ≥ 10'000 CHF s'applique au CA de la période. **Ajout d'un fournisseur à la main** (annuaire ou nom libre, ex. consortium) : ligne « ajouté à la main », cochée d'office. Le mode manuel (bouton « Choisir… ») reste disponible.
 
-## Navigation et droits (titre « Dashboard Achats »)
+## Navigation et droits (titre « Évaluations fournisseurs »)
 - Sections du haut (`SECTIONS` dans `src/data/permissions.ts`, une section est visible si au moins une sous-section l'est) :
   **Évaluation** (ordre : 📊 Vue d'ensemble, 🏭 Analyse par section, ⚖️ Comparaison des sections, 🔍 Zoom fournisseur, 🚫 Blacklist ; l'**année** de « Analyse par section » et « Comparaison des sections » est réglée UNE fois dans une barre commune, dernière année évaluée par défaut) ;
   **Formulaire d'évaluation** (onglet du haut à part, juste avant Évaluation) ; **Analyse Dépense** (Analyse de la dépense, Analyse chantier, Paiement, Zoom fournisseur ; l'onglet Consortium a été RETIRÉ de la navigation à la demande du propriétaire, `ConsortiumTab.tsx` et le droit `canViewConsortium` restent en base) ; **Administration** (admin seulement).
+- **Masquage temporaire** : l'onglet « Analyse Dépense » est caché dès le 07.12.2026 14h55 (heure de Zurich) par `MASQUER_DEPENSE_DEPUIS` dans `App.tsx` (mettre `null` pour le rétablir).
 - Un droit par sous-section (`profiles.can_view_*`). Administration (`AdminUsersTab`) : case par section (tout/rien/partiel) + case par sous-section + « Tout cocher / décocher » ; fonctionnalités en pause dans un bloc replié.
 - Nouveaux droits (zoom évaluation, chantiers, zoom fournisseur, BFA, paiement) = colonnes ajoutées par `supabase/migration_permissions_sections.sql` (À LANCER à la main). Tant qu'elle n'est pas lancée : repli sur l'ancien droit (zoom évaluation ← vue d'ensemble ; chantier et zoom fournisseur ← analyse de la dépense ; BFA ← admin seulement). L'Edge Function `admin-users` (liste `PERMISSION_FIELDS`) est à redéployer pour que la création de compte prenne ces droits.
 - Un clic sur un nom de fournisseur ouvre le zoom complet seulement avec le droit « Zoom fournisseur », sinon le zoom évaluation.

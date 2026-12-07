@@ -83,8 +83,8 @@ Deno.serve(async (req) => {
   if (dryRun) return json({ ok: true, dryRun: true, ...resume, chantiers: sans })
 
   const sujet = sans.length
-    ? `Dashboard Achats — ${sans.length} chantier(s) sans évaluation en ${annee}`
-    : `Dashboard Achats — tous les chantiers ont une évaluation en ${annee}`
+    ? `Évaluations fournisseurs — ${sans.length} chantier(s) sans évaluation en ${annee}`
+    : `Évaluations fournisseurs — tous les chantiers ont une évaluation en ${annee}`
   const blocs = entites.map((e) => {
     const l = parEntite.get(e)!
     const total = l.reduce((s, c) => s + c.montant, 0)
@@ -98,7 +98,7 @@ ${l.map((c) => `<tr style="border-top:1px solid #e2e8f0"><td>${esc(c.code)}</td>
 <h2 style="margin:0 0 6px">Contrôle des évaluations par chantier — ${annee}</h2>
 <p style="margin:0">${chantiers.length} chantiers ont une dépense en ${annee} ; <b>${sans.length}</b> n'ont aucune évaluation (aucun fournisseur évalué sur le chantier).</p>
 ${blocs || '<p>Tous les chantiers avec dépense ont au moins une évaluation. 👍</p>'}
-<p style="color:#94a3b8;font-size:11px;margin-top:20px">Montants HT. Dépense issue des journaux importés dans le Dashboard Achats ; évaluations = Formulaire d'évaluation saisi en ${annee}.</p></div>`
+<p style="color:#94a3b8;font-size:11px;margin-top:20px">Montants HT. Dépense issue des journaux importés dans l'outil Évaluations fournisseurs ; évaluations = Formulaire d'évaluation saisi en ${annee}.</p></div>`
 
   const apiKey = Deno.env.get('RESEND_API_KEY')
   const from = Deno.env.get('MAIL_FROM')

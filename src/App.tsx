@@ -21,11 +21,14 @@ type View = 'formulaire' | 'dossiers' | 'fournisseurs' | 'evaluation' | 'depense
 const FEATURE_SEANCE_LANCEMENT_ENABLED = false
 const FEATURE_FOURNISSEURS_ENABLED = false
 
+// Masquage TEMPORAIRE de l'onglet « Analyse Dépense » à partir de cette date (14h55, heure de Zurich). Mettre null pour le rétablir.
+const MASQUER_DEPENSE_DEPUIS: Date | null = new Date('2026-12-07T14:55:00+01:00')
+
 function visibleViews(profile: Profile): View[] {
   const views: View[] = []
   if (canViewSection(profile, 'formulaire')) views.push('formulaire')
   if (canViewSection(profile, 'evaluation')) views.push('evaluation')
-  if (canViewSection(profile, 'depense')) views.push('depense')
+  if (canViewSection(profile, 'depense') && !(MASQUER_DEPENSE_DEPUIS && Date.now() >= MASQUER_DEPENSE_DEPUIS.getTime())) views.push('depense')
   if (FEATURE_SEANCE_LANCEMENT_ENABLED && profile.canViewSeanceLancement) views.push('dossiers')
   if (FEATURE_FOURNISSEURS_ENABLED && profile.canViewFournisseurs) views.push('fournisseurs')
   if (isAdminProfile(profile)) views.push('admin')
@@ -123,7 +126,7 @@ export default function App() {
       <header className="bg-gradient-to-r from-brand-from to-brand-to text-white px-6 py-5">
         {/* Titre temporairement renommé (bascule prévue plus tard vers "SLA — Séance de lancement achats") */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <h1 className="text-2xl font-bold">Dashboard Achats</h1>
+          <h1 className="text-2xl font-bold">Évaluations fournisseurs</h1>
           {session && (
             <div className="flex items-center gap-3 text-sm text-white/90">
               <span>{profile?.fullName || session.user.email}</span>
