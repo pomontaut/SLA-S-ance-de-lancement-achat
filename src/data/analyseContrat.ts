@@ -40,6 +40,13 @@ export interface Candidat {
   prev: number
   entites: string[]
   nbChantiers: number
+  /** Années de référence [N, N-1, N-2] (N = année du périmètre ; N partielle = période choisie, N-1 et N-2 en année pleine). */
+  ans: [string, string, string]
+  ca: [number, number, number]
+  chantiers: [number, number, number]
+  factures: [number, number, number]
+  /** Part dans la dépense totale (HT) de chaque année, en %. */
+  partCa: [number, number, number]
   /** Poids dans la dépense de sa famille d'achat (période). */
   partFamille: number
 }
@@ -116,9 +123,40 @@ export function calculContrats(c: CtxContrat) {
   })
 
   const horsListe = [...hors.entries()].filter(([, h]) => h.cur > 0)
+  // Récurrence : au moins SEUIL_CANDIDAT_CHF sur chacune des 3 dernières années (N sur la période choisie, N-1 et N-2 en année pleine).
+  const anRef = comparer && an ? an : base.reduce((m, l) => (l.annee > m ? l.annee : m), '0')
+  const ans: [string, string, string] = [anRef, String(Number(anRef) - 1), String(Number(anRef) - 2)]
+  const idxAn = (l: LigneSpend): number => {
+    if (l.annee === anRef) return comparer ? (dansCur(l) ? 0 : -1) : 0
+    if (l.annee === ans[1]) return 1
+    if (l.annee === ans[2]) return 2
+    return -1
+  }
+  const candSet = new Set(horsListe.map(([nfr]) => nfr))
+  const parAn = new Map<number, { ca: [number, number, number]; fac: [number, number, number]; ch: [Set<string>, Set<string>, Set<string>] }>()
+  const totAn: [number, number, number] = [0, 0, 0]
+  for (const l of base) {
+    const i = idxAn(l)
+    if (i < 0) continue
+    totAn[i] += l.montant
+    if (!candSet.has(l.nfr)) continue
+    const e = parAn.get(l.nfr) ?? { ca: [0, 0, 0] as [number, number, number], fac: [0, 0, 0] as [number, number, number], ch: [new Set<string>(), new Set<string>(), new Set<string>()] as [Set<string>, Set<string>, Set<string>] }
+    e.ca[i] += l.montant
+    if (l.facture) e.fac[i]++
+    if (l.chantier) e.ch[i].add(l.chantier)
+    parAn.set(l.nfr, e)
+  }
   const candidats: Candidat[] = horsListe
-    .filter(([, h]) => h.cur >= SEUIL_CANDIDAT_CHF)
-    .map(([nfr, h]) => ({ nfr, nom: h.nom, famille: h.famille, cur: h.cur, prev: h.prev, entites: [...h.ent].sort(), nbChantiers: h.chant.size, partFamille: fam.get(h.famille)?.total ? (h.cur / fam.get(h.famille)!.total) * 100 : 0 }))
+    .filter(([nfr]) => { const e = parAn.get(nfr); return !!e && e.ca.every((v) => v >= SEUIL_CANDIDAT_CHF) })
+    .map(([nfr, h]) => {
+      const e = parAn.get(nfr)!
+      return {
+        nfr, nom: h.nom, famille: h.famille, cur: e.ca[0], prev: h.prev, entites: [...h.ent].sort(), nbChantiers: e.ch[0].size,
+        ans, ca: e.ca, chantiers: [e.ch[0].size, e.ch[1].size, e.ch[2].size] as [number, number, number], factures: e.fac,
+        partCa: [0, 1, 2].map((i) => (totAn[i] > 0 ? (e.ca[i] / totAn[i]) * 100 : 0)) as [number, number, number],
+        partFamille: fam.get(h.famille)?.total ? (e.ca[0] / fam.get(h.famille)!.total) * 100 : 0,
+      }
+    })
     .sort((a, b) => b.cur - a.cur)
 
   const familles: FamilleCouverture[] = [...fam.entries()]

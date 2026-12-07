@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { loadGroupesFournisseurs } from '../data/depenses'
+import type { GroupeFournisseur } from '../data/depenses'
 import { SEUIL_CANDIDAT_CHF, calculContrats } from '../data/analyseContrat'
 import type { StatutContrat } from '../data/analyseContrat'
 import { entiteLabel } from '../data/palette'
@@ -44,6 +46,8 @@ export default function ContratsTab({ onZoom }: { onZoom?: (nom: string) => void
   const r = useMemo(() => (P.charge ? calculContrats(P) : null), [P])
   const [filtreStatut, setFiltreStatut] = useState<StatutContrat | ''>('')
   const [familleCand, setFamilleCand] = useState('')
+  const [groupes, setGroupes] = useState<GroupeFournisseur[]>([])
+  useEffect(() => { loadGroupesFournisseurs().then(setGroupes) }, [])
   if (!r) return <p className="text-sm text-slate-500">Chargement de l'analyse contrat…</p>
 
   const { comparer, libPeriode, libPrev, entite } = P
@@ -57,7 +61,7 @@ export default function ContratsTab({ onZoom }: { onZoom?: (nom: string) => void
   }
   if (r.candidats.length) {
     const top = r.candidats[0]
-    lecture.push(`${r.candidats.length} fournisseur(s) hors contrat dépassent ${fmt(SEUIL_CANDIDAT_CHF)} CHF : ${fmt(r.candidatsMontant)} CHF, soit ${r.horsTotal > 0 ? pc((r.candidatsMontant / r.horsTotal) * 100) : '—'} de la dépense hors contrat. Le plus important : ${top.nom} (${fmt(top.cur)} CHF, ${pc(top.partFamille)} de sa famille « ${top.famille} »).`)
+    lecture.push(`${r.candidats.length} fournisseur(s) hors contrat dépassent ${fmt(SEUIL_CANDIDAT_CHF)} CHF chaque année depuis 3 ans : ${fmt(r.candidatsMontant)} CHF, soit ${r.horsTotal > 0 ? pc((r.candidatsMontant / r.horsTotal) * 100) : '—'} de la dépense hors contrat. Le plus important : ${top.nom} (${fmt(top.cur)} CHF, ${pc(top.partFamille)} de sa famille « ${top.famille} »).`)
   }
   const peuCouvertes = r.familles.filter((x) => x.total >= 500000 && x.contrat / x.total < 0.1)
   if (peuCouvertes.length) {
@@ -75,17 +79,35 @@ export default function ContratsTab({ onZoom }: { onZoom?: (nom: string) => void
     .filter((x) => (filtreStatut ? x.statut === filtreStatut : x.statut !== 'actif'))
     .sort((a, b) => b.prev - a.prev || a.contrat.localeCompare(b.contrat))
 
-  const exportCandidats = () =>
+  const exportCandidats = () => {
+    const groupeDe = (nfr: number) => groupes.find((g) => g.membres.some((m) => m.nfr === nfr))?.nom ?? ''
+    const [a0, a1, a2] = r.candidats[0]?.ans ?? ['', '', '']
+    const evo = (c: number, p: number) => (p > 0 ? Math.round(((c - p) / p) * 1000) / 10 : null)
+    const pm = (ca: number, fac: number) => (fac > 0 ? Math.round(ca / fac) : null)
     exportXlsx(`candidats_contrat_${dateFichier()}`, [
       {
         nom: 'À contractualiser',
         lignes: [
-          [`Fournisseurs hors contrat ≥ ${SEUIL_CANDIDAT_CHF} CHF HT — ${ctx}`],
-          ['Fournisseur', 'N°', 'Famille', `Montant HT ${libPeriode}`, comparer ? `Montant ${libPrev}` : '', 'Part de sa famille %', 'Entités', 'Chantiers'],
-          ...r.candidats.map((x) => [x.nom, x.nfr, x.famille, Math.round(x.cur), comparer ? Math.round(x.prev) : null, Math.round(x.partFamille * 10) / 10, x.entites.map(entiteLabel).join(', '), x.nbChantiers] as (string | number | null)[]),
+          [`Fournisseurs hors contrat avec au moins ${fmt(SEUIL_CANDIDAT_CHF)} CHF HT par an sur ${a2}-${a1}-${a0} — ${ctx}`],
+          [
+            'N° fournisseur', 'Fournisseur', 'Famille', `CA HT ${libPeriode}`, `CA HT ${a1}`, `CA HT ${a2}`,
+            `Évolution ${libPeriode} vs ${libPrev} (%)`, `Évolution ${a1} vs ${a2} (%)`,
+            `% du CA total ${a0}`, `% du CA total ${a1}`, `% du CA total ${a2}`,
+            'Multi-entités', 'Groupe', `Chantiers ${a0}`, `Chantiers ${a1}`, `Chantiers ${a2}`,
+            `Panier moyen ${a0}`, `Panier moyen ${a1}`, `Panier moyen ${a2}`, 'Part de sa famille %', 'Entités',
+          ],
+          ...r.candidats.map((x) => [
+            x.nfr, x.nom, x.famille, Math.round(x.ca[0]), Math.round(x.ca[1]), Math.round(x.ca[2]),
+            comparer ? evo(x.ca[0], x.prev) : null, evo(x.ca[1], x.ca[2]),
+            Math.round(x.partCa[0] * 100) / 100, Math.round(x.partCa[1] * 100) / 100, Math.round(x.partCa[2] * 100) / 100,
+            x.entites.length > 1 ? 'Oui' : 'Non', groupeDe(x.nfr), x.chantiers[0], x.chantiers[1], x.chantiers[2],
+            pm(x.ca[0], x.factures[0]), pm(x.ca[1], x.factures[1]), pm(x.ca[2], x.factures[2]),
+            Math.round(x.partFamille * 10) / 10, x.entites.map(entiteLabel).join(', '),
+          ] as (string | number | null)[]),
         ],
       },
     ])
+  }
   const exportFamilles = () =>
     exportXlsx(`couverture_familles_${dateFichier()}`, [
       {
@@ -147,7 +169,7 @@ export default function ContratsTab({ onZoom }: { onZoom?: (nom: string) => void
 
       <Bloc
         titre="Fournisseurs hors contrat à fort volume"
-        aide={`Fournisseurs sans contrat dont la dépense sur la période atteint ${fmt(SEUIL_CANDIDAT_CHF)} CHF : premiers candidats à un accord-cadre. Le poids dans la famille indique le levier de négociation.`}
+        aide={`Fournisseurs sans contrat dont la dépense atteint ${fmt(SEUIL_CANDIDAT_CHF)} CHF HT chaque année sur les 3 dernières années (récurrence) : premiers candidats à un accord-cadre. Le poids dans la famille indique le levier de négociation.`}
         onExcel={r.candidats.length ? exportCandidats : undefined}
       >
         {r.candidats.length > 0 && (
@@ -161,7 +183,7 @@ export default function ContratsTab({ onZoom }: { onZoom?: (nom: string) => void
           </label>
         )}
         {r.candidats.length === 0 ? (
-          <p className="text-sm text-slate-500">Aucun fournisseur hors contrat n'atteint ce seuil sur la période.</p>
+          <p className="text-sm text-slate-500">Aucun fournisseur hors contrat n'atteint ce seuil trois années de suite.</p>
         ) : (
           <div className="overflow-x-auto max-h-96 overflow-y-auto">
             <table className="w-full text-xs border-collapse">
@@ -170,7 +192,8 @@ export default function ContratsTab({ onZoom }: { onZoom?: (nom: string) => void
                   <th className="py-1.5 px-2">Fournisseur</th>
                   <th className="py-1.5 px-2">Famille</th>
                   <th className="py-1.5 px-2 text-right">{libPeriode}</th>
-                  {comparer && <th className="py-1.5 px-2 text-right">{libPrev}</th>}
+                  {comparer && <th className="py-1.5 px-2 text-right">{r.candidats[0]?.ans[1]}</th>}
+                  {comparer && <th className="py-1.5 px-2 text-right">{r.candidats[0]?.ans[2]}</th>}
                   <th className="py-1.5 px-2 text-right">Part de la famille</th>
                   <th className="py-1.5 px-2">Entités</th>
                   <th className="py-1.5 px-2 text-right">Chantiers</th>
@@ -182,9 +205,10 @@ export default function ContratsTab({ onZoom }: { onZoom?: (nom: string) => void
                     <td className="py-1 px-2">{onZoom ? <button className="hover:text-indigo-600 hover:underline text-left" onClick={() => onZoom(x.nom)}>{x.nom}</button> : x.nom}</td>
                     <td className="py-1 px-2 text-slate-500">{x.famille}</td>
                     <td className="py-1 px-2 text-right tabular-nums font-medium">{fmt(x.cur)}</td>
-                    {comparer && <td className="py-1 px-2 text-right tabular-nums text-slate-500">{x.prev ? fmt(x.prev) : '—'}</td>}
+                    {comparer && <td className="py-1 px-2 text-right tabular-nums text-slate-500">{fmt(x.ca[1])}</td>}
+                    {comparer && <td className="py-1 px-2 text-right tabular-nums text-slate-500">{fmt(x.ca[2])}</td>}
                     <td className="py-1 px-2 text-right tabular-nums text-slate-500">{pc(x.partFamille)}</td>
-                    <td className="py-1 px-2 text-slate-500">{x.entites.map(entiteLabel).join(', ') || '—'}{x.entites.length > 1 && <span className="ml-1 text-[10px] font-semibold rounded px-1 py-0.5 bg-violet-100 text-violet-700">multi-entités</span>}</td>
+                    <td className="py-1 px-2 text-slate-500">{x.entites.map(entiteLabel).join(', ') || '—'}</td>
                     <td className="py-1 px-2 text-right tabular-nums text-slate-500">{x.nbChantiers}</td>
                   </tr>
                 ))}
