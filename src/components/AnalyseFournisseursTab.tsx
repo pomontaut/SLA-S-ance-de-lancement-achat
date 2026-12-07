@@ -23,14 +23,13 @@ import { contratDe, sousContrat } from '../data/sousContrat'
 const fmt = (v: number) => Math.round(v).toLocaleString('fr-CH')
 const fmt1 = (v: number) => v.toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-type Etiquette = 'nouveau' | 'perdu' | 'hausse' | 'baisse' | 'queue' | 'multi'
+type Etiquette = 'nouveau' | 'perdu' | 'hausse' | 'baisse' | 'queue'
 const ETIQUETTES: Record<Etiquette, { label: string; classe: string; aide: string }> = {
   nouveau: { label: 'Nouveau', classe: 'bg-sky-100 text-sky-700', aide: "Jamais utilisé avant la période" },
   perdu: { label: 'Sorti du panel', classe: 'bg-slate-200 text-slate-700', aide: "Dans le panel l'an dernier (dépense), plus aucune dépense cette année" },
   hausse: { label: '▲ Hausse', classe: 'bg-orange-100 text-orange-700', aide: "+30 % et plus (écart d'au moins 10'000 CHF)" },
   baisse: { label: '▼ Baisse', classe: 'bg-teal-100 text-teal-700', aide: "−30 % et plus (écart d'au moins 10'000 CHF)" },
   queue: { label: 'Petit fournisseur', classe: 'bg-amber-100 text-amber-700', aide: `Moins de ${SEUIL_QUEUE_CHF.toLocaleString('fr-CH')} CHF sur la période` },
-  multi: { label: 'Multi-entités', classe: 'bg-violet-100 text-violet-700', aide: 'Utilisé par plusieurs entités : levier de négociation groupe' },
 }
 
 interface Ligne {
@@ -106,7 +105,6 @@ export default function AnalyseFournisseursTab({ onZoom }: { onZoom?: (nom: stri
           if (e.cur > 0 && e.prev > 0 && e.prev - e.cur >= 10000 && e.cur / e.prev <= 0.7) et.push('baisse')
         }
         if (e.cur > 0 && e.cur < SEUIL_QUEUE_CHF) et.push('queue')
-        if (e.ent.size >= 2) et.push('multi')
         return { nfr, nom: e.nom, famille: e.famille, entites: [...e.ent].sort(), nbChantiers: e.chant.size, cur: e.cur, prev: e.prev, part: 0, cumul: 0, etiquettes: et }
       })
       .sort((a, b) => b.cur - a.cur)
@@ -223,18 +221,12 @@ export default function AnalyseFournisseursTab({ onZoom }: { onZoom?: (nom: stri
           <input className="input !w-56" placeholder="Rechercher un fournisseur…" value={recherche} onChange={(e) => { setRecherche(e.target.value); setNbAffiche(50) }} />
           <select
             className="input !w-auto"
-            value={filtreEtiquette === 'multi' ? 'multi' : contratFiltre}
-            onChange={(e) => {
-              const v = e.target.value
-              setFiltreEtiquette(v === 'multi' ? 'multi' : '')
-              setContratFiltre(v === 'multi' ? '' : (v as '' | 'oui' | 'non'))
-              setNbAffiche(50)
-            }}
+            value={contratFiltre}
+            onChange={(e) => { setContratFiltre(e.target.value as '' | 'oui' | 'non'); setNbAffiche(50) }}
           >
             <option value="">Sous contrat et hors contrat</option>
             <option value="oui">Sous contrat uniquement</option>
             <option value="non">Hors contrat uniquement</option>
-            <option value="multi">Fournisseurs multi-entités</option>
           </select>
           <select className="input !w-auto" value={famille} onChange={(e) => { setFamille(e.target.value); setNbAffiche(50) }}>
             <option value="">Toutes les familles d'achat</option>
