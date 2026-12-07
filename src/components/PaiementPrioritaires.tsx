@@ -58,7 +58,7 @@ export default function PaiementPrioritaires({ factures, arret, libelle, onZoom 
       return {
         ...p, statut, retenue, journal, ecart,
         nb: l.length, ht: l.reduce((t, f) => t + f.ht, 0),
-        delai: moy(delais), retardMoyen: moy(retards), nbImp, htImp,
+        delai: moy(delais), retardMoyen: moy(retards), nbImp, htImp, nbATemps, nbRetard, sommeDelais: delais.reduce((t, v) => t + v, 0), nbDelais: delais.length, sommeRetards: retards.reduce((t, v) => t + v, 0), nbEscOk, nbEsc,
         taux: base ? (nbATemps / base) * 100 : null,
         tauxEsc: k && k.esc > 0 && nbEsc ? (nbEscOk / nbEsc) * 100 : null,
         nomJournal: l[0]?.nom ?? p.nom,
@@ -73,6 +73,28 @@ export default function PaiementPrioritaires({ factures, arret, libelle, onZoom 
   const nbEcart = lignes.filter((x) => x.ecart).length
   const avecTaux = lignes.filter((x) => x.taux != null)
   const sous90 = avecTaux.filter((x) => (x.taux ?? 100) < 90).length
+  const somme = (f: (x: (typeof lignes)[number]) => number) => lignes.reduce((t, x) => t + f(x), 0)
+  const nbATempsT = somme((x) => x.nbATemps), nbRetardT = somme((x) => x.nbRetard), nbImpT = somme((x) => x.nbImp)
+  const baseT = nbATempsT + nbRetardT + nbImpT
+  const tauxT = baseT ? (nbATempsT / baseT) * 100 : null
+  const delaiT = somme((x) => x.nbDelais) ? somme((x) => x.sommeDelais) / somme((x) => x.nbDelais) : null
+  const retardT = nbRetardT ? somme((x) => x.sommeRetards) / nbRetardT : null
+  const escT = somme((x) => x.nbEsc) ? (somme((x) => x.nbEscOk) / somme((x) => x.nbEsc)) * 100 : null
+  const ton = (v: number | null) => (v == null ? undefined : v >= 90 ? '#16a34a' : v >= 70 ? '#d97706' : '#dc2626')
+  const tuiles: { label: string; valeur: string; sous?: string; couleur?: string }[] = [
+    { label: 'Lignes prioritaires', valeur: fmt(lignes.length), sous: `${fmt(lignes.filter((x) => x.nb > 0).length)} avec des factures` },
+    { label: 'Factures analysées', valeur: fmt(somme((x) => x.nb)), sous: `${fmt(somme((x) => x.ht))} CHF HT` },
+    { label: "Payées dans le délai retenu", valeur: tauxT != null ? `${fmt1(tauxT)} %` : '—', sous: `objectif ≥ 90 % · ${fmt(nbATempsT)} sur ${fmt(baseT)}`, couleur: ton(tauxT) },
+    { label: 'Délai moyen de paiement réel', valeur: delaiT != null ? `${fmt1(delaiT)} j` : '—', sous: 'date de facture → paiement' },
+    { label: 'Retard moyen (payées en retard)', valeur: retardT != null ? `${fmt1(retardT)} j` : '—', sous: `${fmt(nbRetardT)} factures en retard`, couleur: '#dc2626' },
+    { label: 'Impayées échues', valeur: fmt(nbImpT), sous: `${fmt(somme((x) => x.htImp))} CHF HT`, couleur: '#d97706' },
+    { label: 'Escompte pris (si prévu)', valeur: escT != null ? `${fmt1(escT)} %` : '—', sous: 'payées dans le délai d\'escompte' },
+    { label: "Sous l'objectif de 90 %", valeur: `${sous90} / ${avecTaux.length}`, sous: 'fournisseurs', couleur: sous90 ? '#dc2626' : '#16a34a' },
+    { label: 'Conditions à vérifier', valeur: fmt(nbNonVerif), sous: 'sans X ni correction', couleur: nbNonVerif ? '#d97706' : '#16a34a' },
+    { label: 'Conditions corrigées', valeur: fmt(nbCorr), sous: 'par les acheteurs' },
+    { label: 'Écarts avec le journal', valeur: fmt(nbEcart), sous: 'condition fichier ≠ journal', couleur: nbEcart ? '#dc2626' : '#16a34a' },
+    { label: 'Accords commerciaux', valeur: fmt(lignes.filter((x) => x.accord).length), sous: `sur ${fmt(lignes.length)} lignes` },
+  ]
 
   const exporter = () =>
     exportXlsx(`controle_paiement_fournisseurs_prioritaires_${dateFichier()}`, [
@@ -100,17 +122,20 @@ export default function PaiementPrioritaires({ factures, arret, libelle, onZoom 
         <h4 className="font-semibold">Contrôle des fournisseurs prioritaires — {libelle}</h4>
         <button className="px-2 py-0.5 rounded-full text-xs font-medium border border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 whitespace-nowrap" onClick={exporter}>⬇ Excel</button>
       </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        {tuiles.map((t) => (
+          <div key={t.label} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center">
+            <div className="text-xl font-bold" style={{ color: t.couleur ?? '#4f46e5' }}>{t.valeur}</div>
+            <div className="text-[11px] text-slate-500 leading-tight">{t.label}</div>
+            {t.sous && <div className="text-[10px] text-slate-400 mt-0.5">{t.sous}</div>}
+          </div>
+        ))}
+      </div>
       <p className="text-xs text-slate-500">
         {lignes.length} lignes du fichier « Conditions de paiement — fournisseurs prioritaires ». Condition retenue = condition du fichier si la vérification porte un X, sinon la condition corrigée par l'acheteur (sans vérification : condition du fichier, signalée « À vérifier »).
         Le paiement est mesuré contre cette condition (échéance = date de facture + délai) : « Payées dans le délai » = payées à temps / (payées + impayées échues) ; « Escompte pris » = part des factures payées dans le délai d'escompte. « Écart » = la condition la plus fréquente au journal diffère de la condition retenue.
         Le niveau de criticité (1 très peu critique → 5 bloquant) est à renseigner par les acheteurs : colonne vide dans le fichier reçu.
       </p>
-      <div className="flex flex-wrap gap-3 text-xs">
-        <span className="rounded bg-slate-100 px-2 py-1">À vérifier : <b>{nbNonVerif}</b></span>
-        <span className="rounded bg-amber-50 px-2 py-1">Conditions corrigées : <b>{nbCorr}</b></span>
-        <span className="rounded bg-red-50 px-2 py-1">Écarts avec le journal : <b>{nbEcart}</b></span>
-        <span className="rounded bg-red-50 px-2 py-1">Sous l'objectif de 90 % : <b>{sous90}</b> / {avecTaux.length}</span>
-      </div>
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <select className="input !w-auto !py-1" value={acheteur} onChange={(e) => setAcheteur(e.target.value)}>
           <option value="">Tous les acheteurs</option>
