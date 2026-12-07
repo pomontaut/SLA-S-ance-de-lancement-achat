@@ -14,6 +14,7 @@ Usage (repartir des JSON d'origine pour un résultat reproductible, voir README)
       --aff INDUNI brut_induni.xlsx --aff CONSORTIUM brut_consortium.xlsx \\
       --nouveaux --aff INDUNI brut2026_induni.xlsx --aff CONSORTIUM brut2026_consortium.xlsx
   --a-blanc   n'écrit rien, affiche le rapport seulement
+  --cumul     import incrémental : seuls les NOUVEAUX journaux sont fournis, exclusionsCompte est cumulé avec l'existant
   --nouveaux  les fichiers bruts qui SUIVENT sont aussi importés comme nouveaux documents (déjà présents = ignorés).
 """
 import collections, json, os, sys
@@ -178,7 +179,8 @@ def importer(F, G, docs_bruts):
 
 def main(argv):
     a_blanc = "--a-blanc" in argv
-    argv = [a for a in argv if a != "--a-blanc"]
+    cumul = "--cumul" in argv  # import incrémental (nouveaux journaux seuls) : fusionne exclusionsCompte avec l'existant
+    argv = [a for a in argv if a not in ("--a-blanc", "--cumul")]
     comptes, docs_bruts, aff, nouveaux, k = {}, [], None, False, 0
     dispo = {}  # date de mise à disposition au paiement (fin du circuit de validation)
     taux, tva_docs = {}, {}  # TVA : taux par document (journal compilé) ou montant réel (exports bruts)
@@ -299,6 +301,7 @@ def main(argv):
         for d in f["documents"]:
             if d.get("dateCofi"):
                 cofi_max[d["dateCofi"][:4]] = max(cofi_max.get(d["dateCofi"][:4], ""), d["dateCofi"])
+    ancien_excl = G.get("exclusionsCompte")
     G["anneesPartielles"] = {a: f"janv.–{mois[int(m[5:7]) - 1]} {a}" for a, m in cofi_max.items() if m[5:7] != "12"}
     G["dateReference"] = A.TODAY_REF  # date d'arrêté des paiements (documents impayés = en retard à cette date)
     G["exclusionsCompte"] = {
@@ -310,6 +313,13 @@ def main(argv):
         "regle": "Seuls les comptes de charges d'achat (classes 3 et 4 du plan comptable, hors 400 salaires et 52 prestations "
                  "internes) comptent comme dépense ; les immobilisations du dépôt (15x) sont gardées sous l'entité DEPOT.",
     }
+    if cumul and ancien_excl:
+        e, n = G["exclusionsCompte"], ancien_excl
+        e["nbLignes"] += n["nbLignes"]; e["montantTotal"] = round(e["montantTotal"] + n["montantTotal"], 2)
+        for a, v in n["parAnnee"].items():
+            t = e["parAnnee"].setdefault(a, {"nbLignes": 0, "montantTotal": 0.0})
+            t["nbLignes"] += v["nbLignes"]; t["montantTotal"] = round(t["montantTotal"] + v["montantTotal"], 2)
+        e["details"] = sorted(e["details"] + n["details"], key=lambda x: -abs(x["montant"]))[:60]
     for f in F:
         if f["documents"]:
             if f.get("conditions") is None:

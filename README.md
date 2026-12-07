@@ -133,6 +133,8 @@ BAT GE TRANSFO RENO, EG GE, EG VD, EG VS) prennent leur **nom et leur entité of
 Nouveau chantier : l'ajouter dans ce fichier, régénérer, puis `python3 script/generer_chantiers.py`
 (liste déroulante du Formulaire d'évaluation, `src/data/chantiers.json`).
 
+Import incrémental d'un nouveau mois (ex. octobre 2026) : `python3 script/appliquer_plan_comptable_depense.py --cumul --nouveaux --aff INDUNI NOUVEAU_INDUNI.xlsx --aff CONSORTIUM NOUVEAU_CONSORTIUM.xlsx` (sans repartir de zéro ; puis `python3 script/generer_chantiers_depense_annuelle.py`).
+
 Pour régénérer (repartir des JSON d'origine du commit `7e8f070`, puis) :
 `python3 script/appliquer_plan_comptable_depense.py JOURNAL_COMPILE.xlsx --aff INDUNI BRUT.xlsx --aff CONSORTIUM BRUT2.xlsx --nouveaux --aff INDUNI NOUVEAU_INDUNI.xlsx --aff CONSORTIUM NOUVEAU_CONSORTIUM.xlsx`
 (`--nouveaux` = les exports bruts qui suivent sont importés comme nouveaux documents ; `--a-blanc` = rapport
