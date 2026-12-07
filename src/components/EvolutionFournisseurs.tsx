@@ -93,9 +93,9 @@ export default function EvolutionFournisseurs() {
       return {
         annee: r.annee,
         libelle: r.partielle ? `${r.annee} (janv.–${MOIS_COURTS[r.moisMax]})` : r.annee,
-        valeur: Math.round((r.taux ?? 0) * 1000) / 10,
+        valeur: Math.round((r.taux ?? 0) * 10) / 10,
         partielle: r.partielle,
-        ref: r.partielle && prev?.taux != null ? Math.round(prev.taux * 1000) / 10 : null,
+        ref: r.partielle && prev?.taux != null ? Math.round(prev.taux * 10) / 10 : null,
       }
     })
     return { actifs, taux }
