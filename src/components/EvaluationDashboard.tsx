@@ -33,6 +33,8 @@ import SyntheseTab from './SyntheseTab'
 import AnalyseFournisseursTab from './AnalyseFournisseursTab'
 import RequeteTab from './RequeteTab'
 import ContratsTab from './ContratsTab'
+import { listEvaluationsFormulaire } from '../data/db'
+import { fusionnerFormulaire } from '../data/fusionFormulaire'
 import { BarreFiltresSpend, FiltresSpendProvider } from './FiltresSpend'
 
 function formatCurrency(value: number | null): string {
@@ -491,13 +493,16 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
   }
 
   useEffect(() => {
-    loadEvaluationsHistorique().then((data) => {
+    // Historique + évaluations saisies via le formulaire (fusionnées par fournisseur / section / année).
+    const formulaire = listEvaluationsFormulaire().catch(() => [])
+    Promise.all([loadEvaluationsHistorique(), formulaire]).then(([base, f]) => {
+      const data = fusionnerFormulaire(base, f)
       setAll(data)
-      // Vue d'ensemble : on démarre sur la dernière année (ex. 2025) comparée à l'année précédente.
+      // Vue d'ensemble : on démarre sur la dernière année évaluée comparée à l'année précédente.
       const d = defaultFilters(data)
       setFilters({ ...d, anneeMin: d.anneeMax })
     })
-    loadEvaluationsHistoriqueFull().then(setAllFull)
+    Promise.all([loadEvaluationsHistoriqueFull(), formulaire]).then(([base, f]) => setAllFull(fusionnerFormulaire(base, f)))
     loadSecteurStats().then(setSecteurStats)
     loadBlacklist().then(setBlacklist)
   }, [])

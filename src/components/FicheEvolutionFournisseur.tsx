@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { EvaluationFormulaire } from '../types'
-import { listEvaluationsFormulaire } from '../data/db'
 import { normNom } from '../data/evaluationsHistorique'
 import type { EvalRecord } from '../data/evaluationsHistorique'
 import { noteColor } from '../data/palette'
@@ -17,8 +15,6 @@ const note2 = (v: number) => v.toLocaleString('fr-CH', { minimumFractionDigits: 
 
 export default function FicheEvolutionFournisseur({ nom, all, onClose, onFiche }: { nom: string; all: EvalRecord[]; onClose: () => void; onFiche?: (nom: string) => void }) {
   const { toutes, partielles, charge } = usePeriodeSpend()
-  const [formulaire, setFormulaire] = useState<EvaluationFormulaire[]>([])
-  useEffect(() => { listEvaluationsFormulaire().then(setFormulaire).catch(() => setFormulaire([])) }, [])
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', h)
@@ -31,7 +27,6 @@ export default function FicheEvolutionFournisseur({ nom, all, onClose, onFiche }
     const nfr = exact?.nfr
     return toutes.filter((l) => (nfr != null ? l.nfr === nfr : proche(normNom(l.nom), n)))
   }, [toutes, nom, n])
-  const nfrs = useMemo(() => new Set(lignes.map((l) => l.nfr)), [lignes])
   const nomDepense = lignes[0]?.nom ?? nom
 
   const donnees = useMemo(() => {
@@ -64,14 +59,13 @@ export default function FicheEvolutionFournisseur({ nom, all, onClose, onFiche }
     }
   }, [lignes, partielles])
 
-  // 3 dernières notes moyennes (toutes entités confondues) : historique des évaluations + évaluations du formulaire, par année.
+  // 3 dernières notes moyennes (toutes entités confondues) : historique fusionné avec les évaluations du formulaire, par année.
   const notes = useMemo(() => {
     const m = new Map<number, number[]>()
     const ajoute = (y: number, v: number | null) => { if (v != null && !Number.isNaN(v)) m.set(y, [...(m.get(y) ?? []), v]) }
     for (const r of all) if (r.note != null && (r.nom === nom || proche(normNom(r.nom), normNom(nomDepense)) || proche(normNom(r.nom), n))) ajoute(r.annee, r.note)
-    for (const e of formulaire) if ((e.fournisseurId != null && nfrs.has(e.fournisseurId)) || proche(normNom(e.fournisseurNom), normNom(nomDepense)) || proche(normNom(e.fournisseurNom), n)) ajoute(new Date(e.createdAt).getFullYear(), e.moyenne)
     return [...m.entries()].sort((a, b) => b[0] - a[0]).slice(0, 3).map(([y, v]) => ({ annee: y, note: v.reduce((s, x) => s + x, 0) / v.length, nb: v.length }))
-  }, [all, formulaire, nom, nomDepense, n, nfrs])
+  }, [all, nom, nomDepense, n])
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 overflow-y-auto" onClick={onClose}>
