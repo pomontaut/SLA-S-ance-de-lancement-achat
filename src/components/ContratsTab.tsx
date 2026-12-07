@@ -119,6 +119,24 @@ export default function ContratsTab({ onZoom }: { onZoom?: (nom: string) => void
         ],
       },
     ])
+  // Contrats en forte progression : +30 % et au moins 10'000 CHF d'écart vs N-1 (même règle que « Hausse » dans Analyse fournisseurs).
+  const progression = comparer
+    ? r.lignesContrat
+        .filter((x) => x.prev > 0 && x.cur >= x.prev * 1.3 && x.cur - x.prev >= 10000)
+        .map((x) => ({ ...x, ecart: x.cur - x.prev, evo: ((x.cur - x.prev) / x.prev) * 100 }))
+        .sort((a, b) => b.ecart - a.ecart)
+    : []
+  const exportProgression = () =>
+    exportXlsx(`contrats_progression_${dateFichier()}`, [
+      {
+        nom: 'Forte progression',
+        lignes: [
+          [`Contrats en forte progression (≥ +30 % et ≥ 10'000 CHF) — ${ctx}`],
+          ['Contrat', 'N° fournisseur', `Montant HT ${libPeriode}`, `Montant HT ${libPrev}`, 'Écart CHF', 'Évolution %'],
+          ...progression.map((x) => [x.contrat, x.nfr.join(' / '), Math.round(x.cur), Math.round(x.prev), Math.round(x.ecart), Math.round(x.evo * 10) / 10] as (string | number | null)[]),
+        ],
+      },
+    ])
   const exportSurveiller = () =>
     exportXlsx(`contrats_a_surveiller_${dateFichier()}`, [
       {
@@ -303,6 +321,43 @@ export default function ContratsTab({ onZoom }: { onZoom?: (nom: string) => void
           </div>
         )}
       </Bloc>
+
+      {comparer && (
+        <Bloc
+          titre="Contrats en forte progression"
+          aide="Fournisseurs sous contrat dont la dépense progresse d'au moins 30 % (et 10'000 CHF) par rapport à la même période de l'année précédente : volumes à valoriser dans l'accord (remises de volume, prix)."
+          onExcel={progression.length ? exportProgression : undefined}
+        >
+          {progression.length === 0 ? (
+            <p className="text-sm text-slate-500">Aucun contrat en forte progression sur la période.</p>
+          ) : (
+            <div className="overflow-x-auto max-h-80 overflow-y-auto">
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr className="text-left text-slate-500 border-b border-slate-200 sticky top-0 bg-white">
+                    <th className="py-1.5 px-2">Contrat</th>
+                    <th className="py-1.5 px-2 text-right">{libPeriode}</th>
+                    <th className="py-1.5 px-2 text-right">{libPrev}</th>
+                    <th className="py-1.5 px-2 text-right">Écart</th>
+                    <th className="py-1.5 px-2 text-right">Évolution</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {progression.map((x) => (
+                    <tr key={x.contrat} className="border-b border-slate-100 hover:bg-slate-50">
+                      <td className="py-1 px-2">{onZoom && x.nom ? <button className="hover:text-indigo-600 hover:underline text-left" onClick={() => onZoom(x.nom!)}>{x.contrat}</button> : x.contrat}{x.depuis ? <span className="text-[10px] text-slate-400"> · depuis {x.depuis}</span> : null}</td>
+                      <td className="py-1 px-2 text-right tabular-nums font-medium">{fmt(x.cur)}</td>
+                      <td className="py-1 px-2 text-right tabular-nums text-slate-500">{fmt(x.prev)}</td>
+                      <td className="py-1 px-2 text-right tabular-nums text-green-600">+{fmt(x.ecart)}</td>
+                      <td className="py-1 px-2 text-right tabular-nums font-semibold text-green-600">▲ +{pc(x.evo)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Bloc>
+      )}
 
       <Bloc titre="Évolution de la couverture par année" aide="Part de la dépense sous contrat chaque année (contrat en vigueur l'année de la dépense ; 2026 partielle).">
         <table className="w-full text-xs border-collapse">
