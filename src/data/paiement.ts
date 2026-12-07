@@ -25,6 +25,10 @@ export interface FacturePaiement {
   nom: string
   entite: string | null
   annee: string
+  /** Mois comptable (0-11, date COFI). */
+  mois: number
+  /** Condition de paiement du journal (« 30 JOURS NET »…). */
+  cond: string | null
   ech: string
   pay: string | null
   /** Retard en jours (paiement − échéance) ; null si impayée. */
@@ -103,6 +107,8 @@ export function facturesPaiement(fournisseurs: DepenseFournisseur[], entite = ''
         nom: f.nom,
         entite: d.entite,
         annee: a,
+        mois: (() => { const m = Number((d.dateCofi || d.dateDoc || '').slice(5, 7)) - 1; return m >= 0 && m < 12 ? m : 0 })(),
+        cond: d.condition ?? null,
         ech: cond?.netJours && d.dateDoc ? ajouteJours(d.dateDoc, cond.netJours) : d.dateEcheance,
         pay: d.datePaiement,
         retard: d.datePaiement ? jours(cond?.netJours && d.dateDoc ? ajouteJours(d.dateDoc, cond.netJours) : d.dateEcheance, d.datePaiement) : null,
@@ -156,4 +162,32 @@ export function dpoAnnee(docsTtc: DocTtc[], arret: Record<string, string>, a: st
   const dettes = l.filter((d) => d.ttc > 0 && (!d.pay || d.pay > cloture)).reduce((t, d) => t + d.ttc, 0)
   const nbJours = cloture < finAnnee ? jours(`${a}-01-01`, cloture) + 1 : 365
   return (dettes / achats) * nbJours
+}
+
+export interface Ventilation {
+  nb: number
+  ht: number
+  nbATemps: number
+  htATemps: number
+  nbRetard: number
+  htRetard: number
+  nbImpayees: number // impayées échues à la date d'arrêt
+  htImpayees: number
+  nbEnCours: number // impayées non encore échues
+  htEnCours: number
+  taux: number | null
+}
+
+/** Ventilation en nombre ET en montant HT : à temps / en retard / impayées échues / pas encore échues. */
+export function ventiler(l: FacturePaiement[], arret: Record<string, string>): Ventilation {
+  const v: Ventilation = { nb: l.length, ht: 0, nbATemps: 0, htATemps: 0, nbRetard: 0, htRetard: 0, nbImpayees: 0, htImpayees: 0, nbEnCours: 0, htEnCours: 0, taux: null }
+  for (const f of l) {
+    v.ht += f.ht
+    if (f.pay) {
+      if ((f.retard ?? 1) <= 0) { v.nbATemps++; v.htATemps += f.ht } else { v.nbRetard++; v.htRetard += f.ht }
+    } else if (f.ech <= (arret[f.annee] ?? '0000')) { v.nbImpayees++; v.htImpayees += f.ht } else { v.nbEnCours++; v.htEnCours += f.ht }
+  }
+  const base = v.nbATemps + v.nbRetard + v.nbImpayees
+  v.taux = base ? (v.nbATemps / base) * 100 : null
+  return v
 }

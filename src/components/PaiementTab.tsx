@@ -7,6 +7,8 @@ import { BarresH } from './DepenseCharts'
 import type { FacturePaiement } from '../data/paiement'
 import { SEUIL_TAUX_PAIEMENT, ajouteJours, arretsParAnnee, loadEscomptesReels, dpoAnnee as dpoDe, facturesPaiement, indicateursPaiement, jours, moy } from '../data/paiement'
 import { useFiltresSpend } from './FiltresSpend'
+import PaiementEvolution from './PaiementEvolution'
+import PaiementPrioritaires from './PaiementPrioritaires'
 
 // Onglet « Paiement » : comment Induni paie ses fournisseurs. Toutes les factures (genre « Facture »)
 // avec une échéance ; montants HT, sauf le DPO (TTC, comme sa définition).
@@ -293,6 +295,10 @@ export default function PaiementTab({ onZoom }: { onZoom?: (nom: string) => void
           )}
         </div>
       </Section>
+
+      <PaiementEvolution factures={factures} arret={arret} annee={anneeSel} />
+
+      <PaiementPrioritaires factures={selection} arret={arret} libelle={contexte} onZoom={onZoom} />
 
       <Section
         titre={`Contrôle des escomptes — ${contexte}`}
