@@ -5,6 +5,12 @@ import { dateFichier, exportXlsx } from '../lib/exportExcel'
 import { MOIS_COURTS } from '../data/spend'
 import { MoisChart } from './DepenseCharts'
 import { useFiltresSpend } from './FiltresSpend'
+import { contratDe, sousContrat } from '../data/sousContrat'
+import partsData from '../data/consortiumsParts.json'
+
+// Part INDUNI de chaque consortium (tableau « Consortiums 2026 », fourni par le propriétaire) : n° de chantier → % INDUNI.
+// Un chantier absent de ce tableau (ou une dépense sans chantier) = « part inconnue ».
+const PART_INDUNI = new Map<string, number>((partsData as { chantier: string; induniPct: number }[]).map((c) => [c.chantier, c.induniPct]))
 
 // Onglet « Consortium » : dépense HT des documents rattachés au CONSORTIUM (champ `aff`), détaillée pour l'année
 // choisie (par défaut l'année en cours, 2026 = janv.–sept.) et comparée à l'année précédente À PÉRIODE ÉGALE
@@ -16,6 +22,9 @@ interface Ligne {
   famille: string
   entite: string
   chantier: string
+  code: string | null
+  /** Part INDUNI (0-100) du chantier d'après le tableau des consortiums ; null = inconnue. */
+  part: number | null
   annee: string
   mois: number
   montant: number
@@ -28,7 +37,7 @@ const evol = (cur: number, prev: number): number | null => (prev > 0 ? Math.roun
 function Evol({ v }: { v: number | null }) {
   if (v == null) return <span className="text-slate-300">—</span>
   return (
-    <span className={`font-semibold ${v < 0 ? 'text-green-600' : v > 0 ? 'text-red-600' : 'text-slate-500'}`}>
+    <span className={`font-semibold ${v < 0 ? 'text-red-600' : v > 0 ? 'text-green-600' : 'text-slate-500'}`}>
       {v > 0 ? '+' : ''}
       {v.toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
     </span>
@@ -73,6 +82,14 @@ interface Agg {
   prev: number
   prevPleine: number
   nb: number
+  nfr: number
+  /** Part INDUNI (CHF) de la période courante, sur les lignes dont la part est connue. */
+  induni: number
+  /** Part INDUNI (CHF) de la période de comparaison. */
+  induniPrev: number
+  /** Montant consortium (période courante / comparaison) dont la part INDUNI est inconnue. */
+  inconnu: number
+  inconnuPrev: number
 }
 
 function agreger(lignes: Ligne[], annee: string, prevAnnee: string, moisMax: number, cle: (l: Ligne) => string): Agg[] {
@@ -80,19 +97,35 @@ function agreger(lignes: Ligne[], annee: string, prevAnnee: string, moisMax: num
   for (const l of lignes) {
     const k = cle(l)
     let a = m.get(k)
-    if (!a) m.set(k, (a = { cle: k, cur: 0, prev: 0, prevPleine: 0, nb: 0 }))
+    if (!a) m.set(k, (a = { cle: k, cur: 0, prev: 0, prevPleine: 0, nb: 0, nfr: l.nfr, induni: 0, induniPrev: 0, inconnu: 0, inconnuPrev: 0 }))
     if (l.annee === annee && l.mois <= moisMax) {
       a.cur += l.montant
+      if (l.part == null) a.inconnu += l.montant
+      else a.induni += (l.montant * l.part) / 100
       if (l.facture) a.nb++
     } else if (l.annee === prevAnnee) {
       a.prevPleine += l.montant
-      if (l.mois <= moisMax) a.prev += l.montant
+      if (l.mois <= moisMax) {
+        a.prev += l.montant
+        if (l.part == null) a.inconnuPrev += l.montant
+        else a.induniPrev += (l.montant * l.part) / 100
+      }
     }
   }
   return [...m.values()].filter((a) => Math.abs(a.cur) > 0.5 || Math.abs(a.prev) > 0.5).sort((a, b) => b.cur - a.cur || b.prev - a.prev)
 }
 
-function TableauComparatif({ titre, lignes, annee, prevAnnee, total, limite, onZoom, colonne, excelNom, onExcel }: {
+const fmtPct = (p: number | null) => (p == null ? '' : `${p.toLocaleString('fr-CH', { maximumFractionDigits: 1 })} %`)
+/** Aucune part INDUNI connue sur la période courante alors qu'il y a de la dépense. */
+const partInconnue = (a: Agg) => a.inconnu > 0.5 && a.induni <= 0.5
+/** % INDUNI : celui du consortium (tableau par chantier) sinon part INDUNI ÷ montant à part connue. */
+function pctPart(a: Agg, pctChantier?: (a: Agg) => number | null): number | null {
+  if (pctChantier) return pctChantier(a)
+  const connu = a.cur - a.inconnu
+  return partInconnue(a) || connu <= 0 ? null : Math.round((a.induni / connu) * 1000) / 10
+}
+
+function TableauComparatif({ titre, lignes, annee, prevAnnee, total, limite, onZoom, colonne, excelNom, onExcel, etiquette, pctChantier }: {
   titre: string
   lignes: Agg[]
   annee: string
@@ -103,13 +136,17 @@ function TableauComparatif({ titre, lignes, annee, prevAnnee, total, limite, onZ
   colonne: string
   excelNom: string
   onExcel: (nom: string, rows: (string | number | null)[][]) => void
+  /** Texte sous le nom (ex. nom du contrat). */
+  etiquette?: (a: Agg) => string | null
+  /** Tableau par chantier : affiche le % INDUNI du consortium. */
+  pctChantier?: (a: Agg) => number | null
 }) {
   const [tout, setTout] = useState(false)
   const visibles = limite && !tout ? lignes.slice(0, limite) : lignes
   const excel = () =>
     onExcel(excelNom, [
-      [colonne, `${annee} (CHF HT)`, `${prevAnnee} même période`, 'Écart CHF', 'Évolution %', '% du total', `${prevAnnee} année pleine`, 'Nb factures'],
-      ...lignes.map((a) => [a.cle, Math.round(a.cur), Math.round(a.prev), Math.round(a.cur - a.prev), evol(a.cur, a.prev), total > 0 ? Math.round((a.cur / total) * 1000) / 10 : null, Math.round(a.prevPleine), a.nb]),
+      [colonne, ...(etiquette ? ['Contrat'] : []), `${annee} consortium 100 % (CHF HT)`, `${prevAnnee} même période`, 'Écart CHF', 'Évolution %', '% du total', `${prevAnnee} année pleine`, 'Nb factures', 'Part INDUNI %', `Part INDUNI ${annee} (CHF)`, `dont part inconnue ${annee} (CHF, consortium 100 %)`, `Part INDUNI ${prevAnnee} même période (CHF)`],
+      ...lignes.map((a) => [a.cle, ...(etiquette ? [etiquette(a) ?? ''] : []), Math.round(a.cur), Math.round(a.prev), Math.round(a.cur - a.prev), evol(a.cur, a.prev), total > 0 ? Math.round((a.cur / total) * 1000) / 10 : null, Math.round(a.prevPleine), a.nb, pctPart(a, pctChantier), partInconnue(a) ? 'Part inconnue' : Math.round(a.induni), Math.round(a.inconnu), Math.round(a.induniPrev)]),
     ])
   return (
     <Section titre={titre} onExcel={excel}>
@@ -122,7 +159,10 @@ function TableauComparatif({ titre, lignes, annee, prevAnnee, total, limite, onZ
             <th className="py-2 pr-3 text-right">Écart</th>
             <th className="py-2 pr-3 text-right">Évol.</th>
             <th className="py-2 pr-3 text-right">% {annee}</th>
-            <th className="py-2 text-right">{prevAnnee} année pleine</th>
+            <th className="py-2 pr-3 text-right">{prevAnnee} année pleine</th>
+            <th className="py-2 pr-3 text-right text-indigo-700">Part INDUNI %</th>
+            <th className="py-2 pr-3 text-right text-indigo-700">Part INDUNI {annee}</th>
+            <th className="py-2 text-right text-indigo-700">Part INDUNI {prevAnnee}</th>
           </tr>
         </thead>
         <tbody>
@@ -136,6 +176,7 @@ function TableauComparatif({ titre, lignes, annee, prevAnnee, total, limite, onZ
                 ) : (
                   a.cle
                 )}
+                {etiquette && etiquette(a) && <div className="text-[10px] text-slate-400">{etiquette(a)}</div>}
               </td>
               <td className="py-1.5 pr-3 text-right tabular-nums font-medium">{fmt(a.cur)}</td>
               <td className="py-1.5 pr-3 text-right tabular-nums text-slate-600">{fmt(a.prev)}</td>
@@ -144,7 +185,13 @@ function TableauComparatif({ titre, lignes, annee, prevAnnee, total, limite, onZ
                 <Evol v={evol(a.cur, a.prev)} />
               </td>
               <td className="py-1.5 pr-3 text-right tabular-nums text-slate-500">{total > 0 ? `${((a.cur / total) * 100).toLocaleString('fr-CH', { maximumFractionDigits: 1 })} %` : ''}</td>
-              <td className="py-1.5 text-right tabular-nums text-slate-400">{fmt(a.prevPleine)}</td>
+              <td className="py-1.5 pr-3 text-right tabular-nums text-slate-400">{fmt(a.prevPleine)}</td>
+              <td className="py-1.5 pr-3 text-right tabular-nums">{partInconnue(a) ? <span className="text-amber-600">inconnue</span> : fmtPct(pctPart(a, pctChantier))}</td>
+              <td className="py-1.5 pr-3 text-right tabular-nums font-medium text-indigo-700">
+                {partInconnue(a) ? <span className="text-amber-600 font-normal">Part inconnue</span> : fmt(a.induni)}
+                {!partInconnue(a) && a.inconnu > 0.5 && <div className="text-[10px] text-amber-600 font-normal">+ {fmt(a.inconnu)} part inconnue</div>}
+              </td>
+              <td className="py-1.5 text-right tabular-nums text-slate-500">{a.inconnuPrev > 0.5 && a.induniPrev <= 0.5 ? <span className="text-amber-600">inconnue</span> : fmt(a.induniPrev)}</td>
             </tr>
           ))}
         </tbody>
@@ -184,6 +231,8 @@ export default function ConsortiumTab({ onZoom }: { onZoom?: (nom: string) => vo
           famille: f.familleAchat || 'Non classé',
           entite: d.entite || 'AUTRES',
           chantier: d.chantier ? `${d.chantier}${d.chantierNom ? ' — ' + d.chantierNom : ''}` : 'Sans chantier',
+          code: d.chantier ?? null,
+          part: d.chantier && PART_INDUNI.has(d.chantier) ? PART_INDUNI.get(d.chantier)! : null,
           annee: a,
           mois: m >= 0 && m < 12 ? m : 0,
           montant: d.montant ?? 0,
@@ -254,6 +303,8 @@ export default function ConsortiumTab({ onZoom }: { onZoom?: (nom: string) => vo
 
   const parFournisseur = useMemo(() => agreger(lignes, annee, prevAnnee, moisMax, (l) => l.fournisseur), [lignes, annee, prevAnnee, moisMax])
   const parChantier = useMemo(() => agreger(lignes, annee, prevAnnee, moisMax, (l) => l.chantier), [lignes, annee, prevAnnee, moisMax])
+  // Tableau spécifique : fournisseurs sous contrat (liste du propriétaire, contrat en vigueur l'année choisie).
+  const parContrat = useMemo(() => parFournisseur.filter((a) => sousContrat(a.nfr, annee)), [parFournisseur, annee])
   const parFamille = useMemo(() => agreger(lignes, annee, prevAnnee, moisMax, (l) => l.famille), [lignes, annee, prevAnnee, moisMax])
   const parEntite = useMemo(() => agreger(lignes, annee, prevAnnee, moisMax, (l) => l.entite), [lignes, annee, prevAnnee, moisMax])
 
@@ -272,6 +323,10 @@ export default function ConsortiumTab({ onZoom }: { onZoom?: (nom: string) => vo
   if (!annee) return <p className="text-sm text-slate-500">Aucune dépense Consortium.</p>
 
   const total = stats.cur.total
+  const inconnuTotal = parFournisseur.reduce((s, a) => s + a.inconnu, 0)
+  const induniTotal = parFournisseur.reduce((s, a) => s + a.induni, 0)
+  const induniPrevTotal = parFournisseur.reduce((s, a) => s + a.induniPrev, 0)
+  const inconnuPrevTotal = parFournisseur.reduce((s, a) => s + a.inconnuPrev, 0)
 
   return (
     <div className="space-y-4">
@@ -285,8 +340,8 @@ export default function ConsortiumTab({ onZoom }: { onZoom?: (nom: string) => vo
           </select>
         )}
         <p className="text-xs text-slate-500">
-          Dépense HT des documents rattachés au Consortium, {annee} ({periode}) comparée à {prevAnnee} sur la même période ({periode}). Année = date COFI. Un
-          chantier ou un fournisseur « vert » = dépense en baisse.
+          Dépense HT des documents rattachés au Consortium, {annee} ({periode}) comparée à {prevAnnee} sur la même période ({periode}). Année = date COFI. Une
+          évolution en vert = dépense en hausse, en rouge = dépense en baisse.
         </p>
       </div>
 
@@ -296,6 +351,21 @@ export default function ConsortiumTab({ onZoom }: { onZoom?: (nom: string) => vo
         <Tuile titre="Fournisseurs actifs" cur={stats.cur.nbFournisseurs} prev={stats.prev.nbFournisseurs} annee={annee} prevAnnee={prevAnnee} />
         <Tuile titre="Chantiers actifs" cur={stats.cur.nbChantiers} prev={stats.prev.nbChantiers} annee={annee} prevAnnee={prevAnnee} />
         <Tuile titre="Facture moyenne" cur={stats.cur.moyenne} prev={stats.prev.moyenne} annee={annee} prevAnnee={prevAnnee} format={(v) => formatCurrency(v)} />
+      </div>
+
+      <div className="card border-indigo-200 bg-indigo-50/40">
+        <div className="text-xs uppercase text-indigo-700">Part INDUNI dans le Consortium (selon le tableau « Consortiums 2026 »)</div>
+        <div className="flex items-baseline gap-3 flex-wrap mt-1">
+          <span className="text-2xl font-semibold tabular-nums">{formatCurrency(induniTotal)}</span>
+          {induniPrevTotal > 0 && <Evol v={evol(induniTotal, induniPrevTotal)} />}
+          <span className="text-xs text-slate-500">
+            {prevAnnee} (même période) : {formatCurrency(induniPrevTotal)}
+          </span>
+        </div>
+        <div className="text-xs text-amber-700 mt-1">
+          Part inconnue : {formatCurrency(inconnuTotal)} de dépense consortium ({total > 0 ? Math.round((inconnuTotal / total) * 100) : 0} %) sans chantier ou sur un chantier absent du tableau —
+          non comptés dans la part INDUNI ({prevAnnee} : {formatCurrency(inconnuPrevTotal)}). Les montants « consortium » ailleurs dans l'onglet sont à 100 %.
+        </div>
       </div>
 
       {partTotale && (
@@ -367,7 +437,19 @@ export default function ConsortiumTab({ onZoom }: { onZoom?: (nom: string) => vo
       </Section>
 
       <TableauComparatif titre="Par fournisseur" lignes={parFournisseur} annee={annee} prevAnnee={prevAnnee} total={total} limite={20} onZoom={onZoom} colonne="Fournisseur" excelNom="par fournisseur" onExcel={exporter} />
-      <TableauComparatif titre={`Par chantier : liste complète (${parChantier.length})`} lignes={parChantier} annee={annee} prevAnnee={prevAnnee} total={total} colonne="Chantier" excelNom="par chantier" onExcel={exporter} />
+      <TableauComparatif titre={`Par chantier : liste complète (${parChantier.length})`} lignes={parChantier} annee={annee} prevAnnee={prevAnnee} total={total} colonne="Chantier" excelNom="par chantier" onExcel={exporter} pctChantier={(a) => PART_INDUNI.get(a.cle.split(' — ')[0]) ?? null} />
+      <TableauComparatif
+        titre={`Fournisseurs sous contrat (${parContrat.length})`}
+        lignes={parContrat}
+        annee={annee}
+        prevAnnee={prevAnnee}
+        total={total}
+        onZoom={onZoom}
+        colonne="Fournisseur"
+        excelNom="sous contrat"
+        onExcel={exporter}
+        etiquette={(a) => contratDe(a.nfr)}
+      />
       <TableauComparatif titre="Par famille d'achat" lignes={parFamille} annee={annee} prevAnnee={prevAnnee} total={total} colonne="Famille" excelNom="par famille" onExcel={exporter} />
       <TableauComparatif titre="Par entité" lignes={parEntite} annee={annee} prevAnnee={prevAnnee} total={total} colonne="Entité" excelNom="par entité" onExcel={exporter} />
 
