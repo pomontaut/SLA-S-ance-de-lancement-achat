@@ -5,6 +5,9 @@ import { dateFichier, exportXlsx } from '../lib/exportExcel'
 import { MOIS_COURTS, PART_INDUNI } from '../data/spend'
 import { MoisChart } from './DepenseCharts'
 import { useFiltresSpend } from './FiltresSpend'
+import partsData from '../data/consortiumsParts.json'
+
+const NOM_CHANTIER = new Map<string, string>((partsData as { chantier: string; nom: string }[]).map((c) => [c.chantier, c.nom]))
 import { contratDe, sousContrat } from '../data/sousContrat'
 
 // Part INDUNI de chaque consortium (tableau « Consortiums 2026 », fourni par le propriétaire) : n° de chantier → % INDUNI.
@@ -218,7 +221,9 @@ export default function ConsortiumTab({ onZoom }: { onZoom?: (nom: string) => vo
     const out: Ligne[] = []
     for (const f of fournisseurs) {
       for (const d of f.documents) {
-        if (d.aff !== 'CONSORTIUM') continue
+        // Consortium = documents classés CONSORTIUM dans les journaux + tout document d'un chantier du tableau « Consortiums 2026 »
+        // (quand la compta du consortium est tenue par un partenaire, les achats d'INDUNI y sont classés « chantier INDUNI »).
+        if (d.aff !== 'CONSORTIUM' && !(d.chantier && PART_INDUNI.has(d.chantier))) continue
         const a = anneeComptable(d)
         const date = d.dateCofi || d.dateDoc
         if (!a || !/^\d{4}$/.test(a) || !date) continue
@@ -228,7 +233,7 @@ export default function ConsortiumTab({ onZoom }: { onZoom?: (nom: string) => vo
           fournisseur: f.nom,
           famille: f.familleAchat || 'Non classé',
           entite: d.entite || 'AUTRES',
-          chantier: d.chantier ? `${d.chantier}${d.chantierNom ? ' — ' + d.chantierNom : ''}` : 'Sans chantier',
+          chantier: d.chantier ? `${d.chantier}${NOM_CHANTIER.get(d.chantier) ?? d.chantierNom ? ' — ' + (NOM_CHANTIER.get(d.chantier) ?? d.chantierNom) : ''}` : 'Sans chantier',
           code: d.chantier ?? null,
           part: d.chantier && PART_INDUNI.has(d.chantier) ? PART_INDUNI.get(d.chantier)! : null,
           annee: a,
@@ -300,7 +305,14 @@ export default function ConsortiumTab({ onZoom }: { onZoom?: (nom: string) => vo
   }, [fournisseurs, annee, prevAnnee, moisMax])
 
   const parFournisseur = useMemo(() => agreger(lignes, annee, prevAnnee, moisMax, (l) => l.fournisseur), [lignes, annee, prevAnnee, moisMax])
-  const parChantier = useMemo(() => agreger(lignes, annee, prevAnnee, moisMax, (l) => l.chantier), [lignes, annee, prevAnnee, moisMax])
+  // Tous les chantiers du tableau des consortiums apparaissent, même sans dépense sur la période.
+  const parChantier = useMemo(() => {
+    const liste = agreger(lignes, annee, prevAnnee, moisMax, (l) => l.chantier)
+    const codes = new Set(liste.map((a) => a.cle.split(' — ')[0]))
+    for (const [code, nom] of NOM_CHANTIER)
+      if (!codes.has(code)) liste.push({ cle: `${code} — ${nom}`, cur: 0, prev: 0, prevPleine: 0, nb: 0, nfr: 0, induni: 0, induniPrev: 0, inconnu: 0, inconnuPrev: 0 })
+    return liste
+  }, [lignes, annee, prevAnnee, moisMax])
   // Tableau spécifique : fournisseurs sous contrat (liste du propriétaire, contrat en vigueur l'année choisie).
   const parContrat = useMemo(() => parFournisseur.filter((a) => sousContrat(a.nfr, annee)), [parFournisseur, annee])
   const parFamille = useMemo(() => agreger(lignes, annee, prevAnnee, moisMax, (l) => l.famille), [lignes, annee, prevAnnee, moisMax])
