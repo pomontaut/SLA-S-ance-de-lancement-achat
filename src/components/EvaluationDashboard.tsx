@@ -577,7 +577,7 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
 
       {view === 'paiement' && <PaiementTab onZoom={setEvolNom} />}
 
-      {view === 'consortium' && <ConsortiumTab />}
+      {view === 'consortium' && <ConsortiumTab onZoom={setEvolNom} />}
 
       {view === 'contrats' && <ContratsTab onZoom={setEvolNom} />}
 
