@@ -100,7 +100,7 @@ function DetailMois({ lignes, annee, mois, onClose, onZoom }: { lignes: LigneSpe
     const titre = `Dépense ${MOIS_LONGS[mois]} ${annee}`
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><base href="${document.baseURI}"><title>${titre}</title>${styles}
 <style>@page{size:A4;margin:12mm}body{background:#fff;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none!important}.grid>div{break-inside:avoid}</style></head>
-<body><div style="padding:8px 4px">${el.innerHTML}<p style="font-size:10px;color:#94a3b8;margin-top:12px">Évaluations fournisseurs — édité le ${new Date().toLocaleDateString('fr-CH')} — montants HT</p></div></body></html>`)
+<body><div style="padding:8px 4px">${el.innerHTML}<p style="font-size:10px;color:#94a3b8;margin-top:12px">Dashboard Achat — édité le ${new Date().toLocaleDateString('fr-CH')} — montants HT</p></div></body></html>`)
     w.document.close()
     const lancer = () => { w.focus(); w.print() }
     if (w.document.readyState === 'complete') setTimeout(lancer, 400)
