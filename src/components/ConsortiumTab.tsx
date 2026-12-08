@@ -2,15 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import type { DepenseFournisseur } from '../data/depenses'
 import { anneeComptable, formatCurrency, loadDepensesFournisseurs } from '../data/depenses'
 import { dateFichier, exportXlsx } from '../lib/exportExcel'
-import { MOIS_COURTS } from '../data/spend'
+import { MOIS_COURTS, PART_INDUNI } from '../data/spend'
 import { MoisChart } from './DepenseCharts'
 import { useFiltresSpend } from './FiltresSpend'
 import { contratDe, sousContrat } from '../data/sousContrat'
-import partsData from '../data/consortiumsParts.json'
 
 // Part INDUNI de chaque consortium (tableau « Consortiums 2026 », fourni par le propriétaire) : n° de chantier → % INDUNI.
 // Un chantier absent de ce tableau (ou une dépense sans chantier) = « part inconnue ».
-const PART_INDUNI = new Map<string, number>((partsData as { chantier: string; induniPct: number }[]).map((c) => [c.chantier, c.induniPct]))
 
 // Onglet « Consortium » : dépense HT des documents rattachés au CONSORTIUM (champ `aff`), détaillée pour l'année
 // choisie (par défaut l'année en cours, 2026 = janv.–sept.) et comparée à l'année précédente À PÉRIODE ÉGALE
