@@ -29,6 +29,7 @@ import DepenseTab from './DepenseTab'
 import ChantiersTab from './ChantiersTab'
 import FicheEvolutionFournisseur from './FicheEvolutionFournisseur'
 import PaiementTab from './PaiementTab'
+import ConsortiumTab from './ConsortiumTab'
 import SyntheseTab from './SyntheseTab'
 import AnalyseFournisseursTab from './AnalyseFournisseursTab'
 import RequeteTab from './RequeteTab'
@@ -575,6 +576,8 @@ function EvaluationDashboardInner({ profile, section }: { profile: Profile; sect
       {view === 'chantiers' && <ChantiersTab onZoom={setEvolNom} />}
 
       {view === 'paiement' && <PaiementTab onZoom={setEvolNom} />}
+
+      {view === 'consortium' && <ConsortiumTab />}
 
       {view === 'contrats' && <ContratsTab onZoom={setEvolNom} />}
 
