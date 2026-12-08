@@ -10,7 +10,13 @@ function requireClient() {
  * car elle tourne côté serveur) — voir supabase/functions/admin-users/index.ts. */
 async function invoke<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await requireClient().functions.invoke('admin-users', { body })
-  if (error) throw error
+  if (error) {
+    // Le vrai message (compte existant, colonne manquante, secret absent…) est dans le corps de la
+    // réponse : supabase-js n'affiche sinon que « Edge Function returned a non-2xx status code ».
+    const ctx = (error as { context?: Response }).context
+    const detail = ctx ? await ctx.json().then((j: { error?: string }) => j.error).catch(() => undefined) : undefined
+    throw new Error(detail ?? (error as Error).message)
+  }
   if (data?.error) throw new Error(data.error)
   return data as T
 }
