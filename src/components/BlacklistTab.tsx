@@ -80,7 +80,7 @@ function EntryCard({ entry, all, onZoom }: { entry: BlacklistEntry; all: EvalRec
                       </td>
                       <td className="py-1 pr-2">{h.annee}</td>
                       <td className="py-1 pr-2 font-medium" style={{ color: noteColor(h.note!) }}>
-                        {h.note} / 5
+                        {h.note} / 4
                       </td>
                       <td className="py-1">{formatCurrency(h.ca)}</td>
                     </tr>

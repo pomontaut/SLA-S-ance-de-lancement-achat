@@ -98,7 +98,7 @@ export default function FilterBar({
           <input
             type="number"
             min={0}
-            max={5}
+            max={4}
             step={0.5}
             className="input w-16 py-1"
             value={filters.noteMin}
@@ -108,7 +108,7 @@ export default function FilterBar({
           <input
             type="number"
             min={0}
-            max={5}
+            max={4}
             step={0.5}
             className="input w-16 py-1"
             value={filters.noteMax}

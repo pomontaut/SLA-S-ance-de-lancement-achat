@@ -16,7 +16,7 @@ export default function MultiLineChart({ series }: { series: SecteurTrendSeries[
   const innerW = width - padding.left - padding.right
   const innerH = height - padding.top - padding.bottom
   const minNote = 0
-  const maxNote = 5
+  const maxNote = 4
   const x = (annee: number) => {
     const i = allAnnees.indexOf(annee)
     return padding.left + (allAnnees.length === 1 ? innerW / 2 : (i / (allAnnees.length - 1)) * innerW)
@@ -27,7 +27,7 @@ export default function MultiLineChart({ series }: { series: SecteurTrendSeries[
     <div>
       <div className="relative">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Évolution de la moyenne par section">
-          {[0, 1, 2, 3, 4, 5].map((v) => (
+          {[0, 1, 2, 3, 4].map((v) => (
             <g key={v}>
               <line x1={padding.left} x2={width - padding.right} y1={y(v)} y2={y(v)} stroke="#e2e8f0" strokeWidth={1} />
               <text x={padding.left - 8} y={y(v)} textAnchor="end" dominantBaseline="middle" fontSize={10} fill="#94a3b8">
@@ -73,7 +73,7 @@ export default function MultiLineChart({ series }: { series: SecteurTrendSeries[
               top: `${(y(withPoints[hover.s].points[hover.i].moyenne) / height) * 100}%`,
             }}
           >
-            {withPoints[hover.s].secteur} · {withPoints[hover.s].points[hover.i].annee} : {withPoints[hover.s].points[hover.i].moyenne} / 5
+            {withPoints[hover.s].secteur} · {withPoints[hover.s].points[hover.i].annee} : {withPoints[hover.s].points[hover.i].moyenne} / 4
           </div>
         )}
       </div>

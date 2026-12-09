@@ -51,11 +51,11 @@ function MiniTrend({ history, generalSeries }: { history: EvalRecord[]; generalS
   // secteurs pour un même fournisseur ne sont pas la même série et ne doivent pas être
   // reliés par un seul trait zigzagant.
   const x = (a: number) => pad.left + (maxA === minA ? innerW / 2 : ((a - minA) / (maxA - minA)) * innerW)
-  const y = (v: number) => pad.top + innerH - (v / 5) * innerH
+  const y = (v: number) => pad.top + innerH - (v / 4) * innerH
   return (
     <div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
-        {[0, 2.5, 5].map((v) => (
+        {[0, 2, 4].map((v) => (
           <line key={v} x1={pad.left} x2={width - pad.right} y1={y(v)} y2={y(v)} stroke="#e2e8f0" strokeWidth={1} />
         ))}
         {secteurs.map((sec) => {
@@ -177,7 +177,7 @@ function PairedCriteriaChart({
                   <div className="flex-1 bg-slate-100 rounded-full h-3 relative overflow-hidden">
                     <div
                       className="h-full rounded-full"
-                      style={{ width: `${Math.max(2, (value / 5) * 100)}%`, backgroundColor: s.color }}
+                      style={{ width: `${Math.max(2, (value / 4) * 100)}%`, backgroundColor: s.color }}
                     />
                   </div>
                   <div className="w-10 shrink-0 text-right text-slate-700 font-medium">{value}</div>
@@ -493,7 +493,7 @@ export default function SupplierZoom({
                     </div>
                   </div>
                   <div className="text-sm font-medium" style={{ color: s.dernierNote != null ? noteColor(s.dernierNote) : undefined }}>
-                    {s.dernierNote != null ? `${s.dernierNote} / 5 (${s.dernierAnnee})` : ''}
+                    {s.dernierNote != null ? `${s.dernierNote} / 4 (${s.dernierAnnee})` : ''}
                   </div>
                 </button>
               ))}
@@ -648,10 +648,10 @@ export default function SupplierZoom({
                         <tr className="border-b border-slate-100">
                           <td className="py-1.5 pr-3 text-slate-600">Note globale</td>
                           <td className="py-1.5 pr-3 font-medium" style={{ color: recA?.note != null ? noteColor(recA.note) : undefined }}>
-                            {recA?.note != null ? `${recA.note} / 5` : '—'}
+                            {recA?.note != null ? `${recA.note} / 4` : '—'}
                           </td>
                           <td className="py-1.5 font-medium" style={{ color: recB?.note != null ? noteColor(recB.note) : undefined }}>
-                            {recB?.note != null ? `${recB.note} / 5` : '—'}
+                            {recB?.note != null ? `${recB.note} / 4` : '—'}
                           </td>
                         </tr>
                         {!evaluationOnly && (
@@ -743,7 +743,7 @@ export default function SupplierZoom({
                   ) : (
                     <BarChart
                       data={Object.entries(canonicalizeCriteres(critereRecordsBySecteur[0].criteres)).map(([label, value]) => ({ label, value }))}
-                      max={5}
+                      max={4}
                     />
                   )}
                 </div>
@@ -777,7 +777,7 @@ export default function SupplierZoom({
                         </td>
                         <td className="py-1.5 pr-2">{h.annee}</td>
                         <td className="py-1.5 pr-2 font-medium" style={{ color: noteColor(h.note!) }}>
-                          {h.note} / 5
+                          {h.note} / 4
                         </td>
                         {!evaluationOnly && <td className="py-1.5 pr-2">{formatCurrency(h.ca)}</td>}
                         <td className="py-1.5 pr-2">{h.nbEvaluateurs ?? '—'}</td>

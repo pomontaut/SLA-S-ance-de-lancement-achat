@@ -132,9 +132,9 @@ export default function OverviewHeader({
         />
         <Tuile
           label="Moyenne globale"
-          value={kpi.moyenneGlobale != null ? `${kpi.moyenneGlobale} / 5` : '—'}
+          value={kpi.moyenneGlobale != null ? `${kpi.moyenneGlobale} / 4` : '—'}
           evolution={delta(kpi.moyenneGlobale, kpiPrec.moyenneGlobale, { decimales: 2 })}
-          precedent={`${annee - 1} : ${kpiPrec.moyenneGlobale != null ? `${kpiPrec.moyenneGlobale} / 5` : '—'}`}
+          precedent={`${annee - 1} : ${kpiPrec.moyenneGlobale != null ? `${kpiPrec.moyenneGlobale} / 4` : '—'}`}
         />
         <Tuile
           label="Périmètre évalué en CHF"
@@ -273,9 +273,9 @@ export default function OverviewHeader({
             <div className="flex flex-wrap items-center gap-4 mt-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs uppercase text-slate-500">Note</span>
-                <input type="number" min={0} max={5} step={0.5} className="input !w-16 py-1" value={filters.noteMin} onChange={(e) => onChange({ ...filters, noteMin: Number(e.target.value) })} />
+                <input type="number" min={0} max={4} step={0.5} className="input !w-16 py-1" value={filters.noteMin} onChange={(e) => onChange({ ...filters, noteMin: Number(e.target.value) })} />
                 <span className="text-slate-400">→</span>
-                <input type="number" min={0} max={5} step={0.5} className="input !w-16 py-1" value={filters.noteMax} onChange={(e) => onChange({ ...filters, noteMax: Number(e.target.value) })} />
+                <input type="number" min={0} max={4} step={0.5} className="input !w-16 py-1" value={filters.noteMax} onChange={(e) => onChange({ ...filters, noteMax: Number(e.target.value) })} />
               </div>
               {cfcList.length > 0 && (
                 <>

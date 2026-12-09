@@ -237,7 +237,7 @@ export default function SupplierFinances({
             let subClass: string | undefined
             if (yNotePrev != null) {
               if (notePrev != null) {
-                sub = `Note ${yNotePrev} : ${notePrev} / 5`
+                sub = `Note ${yNotePrev} : ${notePrev} / 4`
                 if (noteLatest != null) {
                   const diff = Math.round((noteLatest - notePrev) * 100) / 100
                   const badge = noteVariationBadge(diff)
@@ -251,7 +251,7 @@ export default function SupplierFinances({
             return (
               <KpiTile
                 label={`Note ${yNoteLatest}`}
-                value={noteLatest != null ? `${noteLatest} / 5` : '—'}
+                value={noteLatest != null ? `${noteLatest} / 4` : '—'}
                 color={noteLatest != null ? noteColor(noteLatest) : undefined}
                 big
                 sub={sub}

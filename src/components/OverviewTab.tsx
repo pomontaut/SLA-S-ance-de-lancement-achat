@@ -116,7 +116,7 @@ export default function OverviewTab({
       <div className="card">
         <h3 className="font-semibold mb-3">Moyenne par type de fournisseur</h3>
         {famille.length > 0 ? (
-          <BarChart data={famille.map((f) => ({ label: f.famille, value: f.moyenne, sub: `${f.count} éval.` }))} max={5} />
+          <BarChart data={famille.map((f) => ({ label: f.famille, value: f.moyenne, sub: `${f.count} éval.` }))} max={4} />
         ) : (
           <p className="text-sm text-slate-500">Aucune donnée.</p>
         )}
@@ -133,7 +133,7 @@ export default function OverviewTab({
           {criteres.length > 0 ? (
             <BarChart
               data={criteres.map((c) => ({ label: c.label, value: c.moyenne, sub: `${c.nbFournisseurs} note(s)` }))}
-              max={5}
+              max={4}
             />
           ) : (
             <p className="text-sm text-slate-500">Aucun détail par critère disponible pour ces filtres.</p>

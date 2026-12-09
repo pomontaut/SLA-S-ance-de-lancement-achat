@@ -469,7 +469,7 @@ export function defaultFilters(all: EvalRecord[]): GlobalFilters {
     anneeMax: annees.length ? Math.max(...annees) : new Date().getFullYear(),
     types: [],
     noteMin: 0,
-    noteMax: 5,
+    noteMax: 4,
     search: '',
     cfc: '',
   }

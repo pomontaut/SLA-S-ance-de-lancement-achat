@@ -33,7 +33,7 @@ function fmtPctMoy(values: (number | null)[]): string {
 
 function fmtNoteMoy(values: (number | null)[]): string {
   const v = avgOf(values)
-  return v == null ? '—' : `${Math.round(v * 100) / 100} / 5`
+  return v == null ? '—' : `${Math.round(v * 100) / 100} / 4`
 }
 
 function fmtPtMoy(values: (number | null)[]): string {
@@ -330,7 +330,7 @@ export default function SecteurComparison({ all, secteurStats, annee }: { all: E
                 <td className="py-1.5 pr-3 text-slate-600">Moyenne globale</td>
                 {kpisToutes.map(({ secteur, kpis }) => (
                   <td key={secteur} className="py-1.5 pr-3 font-medium">
-                    {kpis.moyenneGlobale != null ? `${f2(kpis.moyenneGlobale)} / 5` : '—'}
+                    {kpis.moyenneGlobale != null ? `${f2(kpis.moyenneGlobale)} / 4` : '—'}
                   </td>
                 ))}
                 <td className="py-1.5 font-medium text-indigo-600">
@@ -499,8 +499,8 @@ export default function SecteurComparison({ all, secteurStats, annee }: { all: E
             </tr>
             <Row
               label="Moyenne globale"
-              a={cmp.a.moyenneGlobale != null ? `${f2(cmp.a.moyenneGlobale)} / 5 (${cellA.annee})` : '—'}
-              b={cmp.b.moyenneGlobale != null ? `${f2(cmp.b.moyenneGlobale)} / 5 (${cellB.annee})` : '—'}
+              a={cmp.a.moyenneGlobale != null ? `${f2(cmp.a.moyenneGlobale)} / 4 (${cellA.annee})` : '—'}
+              b={cmp.b.moyenneGlobale != null ? `${f2(cmp.b.moyenneGlobale)} / 4 (${cellB.annee})` : '—'}
               moy={fmtNoteMoy([cmp.a.moyenneGlobale, cmp.b.moyenneGlobale])}
             />
             <Row
@@ -517,8 +517,8 @@ export default function SecteurComparison({ all, secteurStats, annee }: { all: E
             />
             <Row
               label="Moyenne iso-périmètre"
-              a={cmp.a.moyenneIsoPerimetre != null ? `${f2(cmp.a.moyenneIsoPerimetre)} / 5` : 'Non disponible'}
-              b={cmp.b.moyenneIsoPerimetre != null ? `${f2(cmp.b.moyenneIsoPerimetre)} / 5` : 'Non disponible'}
+              a={cmp.a.moyenneIsoPerimetre != null ? `${f2(cmp.a.moyenneIsoPerimetre)} / 4` : 'Non disponible'}
+              b={cmp.b.moyenneIsoPerimetre != null ? `${f2(cmp.b.moyenneIsoPerimetre)} / 4` : 'Non disponible'}
               moy={fmtNoteMoy([cmp.a.moyenneIsoPerimetre, cmp.b.moyenneIsoPerimetre])}
             />
             <Row
@@ -593,7 +593,7 @@ export default function SecteurComparison({ all, secteurStats, annee }: { all: E
         ) : (
           <>
             <p className="text-sm text-slate-600 mb-3">
-              Moyenne {labelA} : {cmp.moyenneCommuneA != null ? f2(cmp.moyenneCommuneA) : '—'} / 5 · Moyenne {labelB} : {cmp.moyenneCommuneB != null ? f2(cmp.moyenneCommuneB) : '—'} / 5
+              Moyenne {labelA} : {cmp.moyenneCommuneA != null ? f2(cmp.moyenneCommuneA) : '—'} / 4 · Moyenne {labelB} : {cmp.moyenneCommuneB != null ? f2(cmp.moyenneCommuneB) : '—'} / 4
             </p>
             <h4 className="text-xs uppercase text-slate-500 mb-2">Plus grands écarts de notation</h4>
             <table className="w-full text-sm border-collapse">
@@ -609,8 +609,8 @@ export default function SecteurComparison({ all, secteurStats, annee }: { all: E
                 {cmp.ecartsMax.map((e) => (
                   <tr key={e.nom} className="border-b border-slate-100">
                     <td className="py-1.5 pr-3 font-medium">{e.nom}</td>
-                    <td className="py-1.5 pr-3">{f2(e.noteA)} / 5</td>
-                    <td className="py-1.5 pr-3">{f2(e.noteB)} / 5</td>
+                    <td className="py-1.5 pr-3">{f2(e.noteA)} / 4</td>
+                    <td className="py-1.5 pr-3">{f2(e.noteB)} / 4</td>
                     <td className="py-1.5 font-medium">{Math.round(e.ecart * 100) / 100}</td>
                   </tr>
                 ))}

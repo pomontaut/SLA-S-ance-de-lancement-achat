@@ -79,7 +79,7 @@ function TrendChart({ data }: { data: { annee: number; moyenne: number }[] }) {
   const innerW = width - padding.left - padding.right
   const innerH = height - padding.top - padding.bottom
   const minNote = 0
-  const maxNote = 5
+  const maxNote = 4
   const x = (i: number) => padding.left + (data.length === 1 ? innerW / 2 : (i / (data.length - 1)) * innerW)
   const y = (v: number) => padding.top + innerH - ((v - minNote) / (maxNote - minNote)) * innerH
 
@@ -88,7 +88,7 @@ function TrendChart({ data }: { data: { annee: number; moyenne: number }[] }) {
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Évolution de la moyenne d'évaluation par année">
-        {[0, 1, 2, 3, 4, 5].map((v) => (
+        {[0, 1, 2, 3, 4].map((v) => (
           <g key={v}>
             <line x1={padding.left} x2={width - padding.right} y1={y(v)} y2={y(v)} stroke="#e2e8f0" strokeWidth={1} />
             <text x={padding.left - 8} y={y(v)} textAnchor="end" dominantBaseline="middle" fontSize={10} fill="#94a3b8">
@@ -121,7 +121,7 @@ function TrendChart({ data }: { data: { annee: number; moyenne: number }[] }) {
           className="absolute bg-slate-800 text-white text-xs rounded px-2 py-1 pointer-events-none -translate-x-1/2 -translate-y-full"
           style={{ left: `${(x(hover) / width) * 100}%`, top: `${(y(data[hover].moyenne) / height) * 100}%` }}
         >
-          {data[hover].annee} : {data[hover].moyenne} / 5
+          {data[hover].annee} : {data[hover].moyenne} / 4
         </div>
       )}
     </div>
@@ -217,7 +217,7 @@ function SecteurTab({
                 <StatTile label="Fournisseurs évalués" value={String(kpis.fournisseursEvalues)} />
                 <StatTile
                   label="Moyenne globale"
-                  value={kpis.moyenneGlobale != null ? `${fmtNote(kpis.moyenneGlobale)} / 5` : '—'}
+                  value={kpis.moyenneGlobale != null ? `${fmtNote(kpis.moyenneGlobale)} / 4` : '—'}
                   sub={kpis.evolution != null ? `${kpis.evolution >= 0 ? '+' : ''}${kpis.evolution} pt vs ${kpis.annee - 1}` : undefined}
                 />
                 <StatTile label="Excellents (≥ 3,5)" value={String(kpis.excellents)} tone="good" />
@@ -258,7 +258,7 @@ function SecteurTab({
                   value={String(kpis.fournisseursCommuns)}
                   sub={
                     kpis.moyenneIsoPerimetre != null
-                      ? `Moyenne à périmètre identique : ${fmtNote(kpis.moyenneIsoPerimetre)} / 5${kpis.evolutionIsoPerimetre != null ? ` (${kpis.evolutionIsoPerimetre >= 0 ? '+' : ''}${kpis.evolutionIsoPerimetre} pt)` : ''}`
+                      ? `Moyenne à périmètre identique : ${fmtNote(kpis.moyenneIsoPerimetre)} / 4${kpis.evolutionIsoPerimetre != null ? ` (${kpis.evolutionIsoPerimetre >= 0 ? '+' : ''}${kpis.evolutionIsoPerimetre} pt)` : ''}`
                       : undefined
                   }
                 />
@@ -298,7 +298,7 @@ function SecteurTab({
                           </span>
                         </div>
                         <div className="h-1.5 rounded bg-slate-100 mt-0.5">
-                          <div className="h-1.5 rounded" style={{ width: `${(c.moyenne / 5) * 100}%`, backgroundColor: c.moyenne < 3 ? '#ea580c' : c.moyenne < 3.5 ? '#94a3b8' : '#16a34a' }} />
+                          <div className="h-1.5 rounded" style={{ width: `${(c.moyenne / 4) * 100}%`, backgroundColor: c.moyenne < 3 ? '#ea580c' : c.moyenne < 3.5 ? '#94a3b8' : '#16a34a' }} />
                         </div>
                         <div className="text-[11px] text-slate-400">{c.nbFournisseurs} fournisseur(s) noté(s)</div>
                       </li>
@@ -321,7 +321,7 @@ function SecteurTab({
                   data={familleData
                     .filter((f) => f.famille)
                     .map((f) => ({ label: f.famille, value: f.moyenne, sub: `${f.count} fournisseurs` }))}
-                  max={5}
+                  max={4}
                 />
               ) : (
                 <p className="text-sm text-slate-500">Pas de catégorisation par famille disponible pour cette section/année.</p>
@@ -354,7 +354,7 @@ function SecteurTab({
                         </td>
                         <td className="py-1.5 pr-2">{formatCurrency(r.ca)}</td>
                         <td className="py-1.5 pr-2" style={{ color: noteColor(r.note!) }}>
-                          {fmtNote(r.note!)} / 5
+                          {fmtNote(r.note!)} / 4
                         </td>
                       </tr>
                     ))}
@@ -392,7 +392,7 @@ function SecteurTab({
                       <td className="py-1.5 pr-2 text-slate-500">{r.type}</td>
                       <td className="py-1.5 pr-2">{formatCurrency(r.ca)}</td>
                       <td className="py-1.5 pr-2 font-medium" style={{ color: noteColor(r.note!) }}>
-                        {fmtNote(r.note!)} / 5
+                        {fmtNote(r.note!)} / 4
                       </td>
                       <td className="py-1.5 pr-2">{r.nbEvaluateurs ?? '—'}</td>
                       <td className="py-1.5 pr-2 text-slate-500 max-w-xs truncate" title={r.remarques}>

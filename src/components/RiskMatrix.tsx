@@ -32,7 +32,7 @@ export default function RiskMatrix({ records, onSelect }: { records: EvalRecord[
   // sinon la quasi-totalité de la largeur du graphique est gaspillée sous le plus petit montant
   // réel, et des montants très différents (ex. 60K vs 2M) finissent visuellement collés à droite.
   const x = (ca: number) => padding.left + ((Math.log10(Math.max(ca, 1)) - logMin) / logSpan) * innerW
-  const y = (note: number) => padding.top + innerH - (note / 5) * innerH
+  const y = (note: number) => padding.top + innerH - (note / 4) * innerH
 
   return (
     <div className="relative">
@@ -45,7 +45,7 @@ export default function RiskMatrix({ records, onSelect }: { records: EvalRecord[
         ))}
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Matrice risque : montant vs note">
-        {[0, 1, 2, 3, 4, 5].map((v) => (
+        {[0, 1, 2, 3, 4].map((v) => (
           <g key={v}>
             <line x1={padding.left} x2={width - padding.right} y1={y(v)} y2={y(v)} stroke="#f1f5f9" strokeWidth={1} />
             <text x={padding.left - 8} y={y(v)} textAnchor="end" dominantBaseline="middle" fontSize={10} fill="#94a3b8">
@@ -85,7 +85,7 @@ export default function RiskMatrix({ records, onSelect }: { records: EvalRecord[
           className="absolute bg-slate-800 text-white text-xs rounded px-2 py-1 pointer-events-none -translate-x-1/2 -translate-y-full"
           style={{ left: `${(x(points[hover].ca!) / width) * 100}%`, top: `${(y(points[hover].note!) / height) * 100}%` }}
         >
-          {points[hover].nom} — {points[hover].note} / 5 ({points[hover].nbEvaluateurs != null ? `${points[hover].nbEvaluateurs} éval.` : 'nb éval. non disponible'}) —{' '}
+          {points[hover].nom} — {points[hover].note} / 4 ({points[hover].nbEvaluateurs != null ? `${points[hover].nbEvaluateurs} éval.` : 'nb éval. non disponible'}) —{' '}
           {points[hover].ca!.toLocaleString('fr-CH')} CHF ({points[hover].secteur} {points[hover].annee})
         </div>
       )}
