@@ -53,7 +53,7 @@ const EMPTY_FORM: NewEvaluationFormulaire = {
 
 const NOTE_COULEURS: Record<number, string> = { 0: '#b91c1c', 1: '#ea580c', 2: '#ca8a04', 3: '#65a30d', 4: '#15803d' }
 
-function NoteSelect({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+export function NoteSelect({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
   return (
     <div className="inline-flex gap-1" role="group">
       {NOTE_OPTIONS.map((n) => {

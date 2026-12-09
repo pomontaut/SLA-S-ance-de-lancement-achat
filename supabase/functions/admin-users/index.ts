@@ -38,6 +38,7 @@ const PERMISSION_FIELDS = [
   'canViewContrats',
   'canViewZoomFournisseur',
   'canViewBfa',
+  'canViewEnvoiEvaluations',
   'canViewSeanceLancement',
   'canViewFournisseurs',
 ] as const

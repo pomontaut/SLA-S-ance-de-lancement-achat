@@ -35,6 +35,7 @@ export interface Profile {
   canViewContrats: boolean
   canViewZoomFournisseur: boolean
   canViewBfa: boolean
+  canViewEnvoiEvaluations: boolean
   canViewSeanceLancement: boolean
   canViewFournisseurs: boolean
   createdAt: string
@@ -162,6 +163,10 @@ export interface EvaluationFormulaire {
   moyenne: number | null
   remarques: string
   evaluateur: string
+  /** Année comptabilisée pour une évaluation envoyée par lien (null = année de saisie). */
+  anneeEvaluation?: number | null
+  /** Invitation (lien envoyé à un conducteur) dont provient l'évaluation. */
+  invitationId?: string | null
   createdAt: string
 }
 

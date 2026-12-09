@@ -37,7 +37,7 @@ export function fusionnerFormulaire(base: EvalRecord[], formulaire: EvaluationFo
   for (const r of base) if (!nomParNorm.has(normNom(r.nom))) nomParNorm.set(normNom(r.nom), r.nom)
   for (const e of formulaire) {
     if (e.moyenne == null) continue
-    const annee = new Date(e.createdAt).getFullYear()
+    const annee = e.anneeEvaluation ?? new Date(e.createdAt).getFullYear()
     if (Number.isNaN(annee)) continue
     const secteur = secteurDeEntite(e.entite ?? '')
     const nom = nomParNorm.get(normNom(e.fournisseurNom)) ?? e.fournisseurNom

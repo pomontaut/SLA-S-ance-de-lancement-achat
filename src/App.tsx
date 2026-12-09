@@ -13,8 +13,10 @@ import FormulaireEvaluationTab from './components/FormulaireEvaluationTab'
 import AdminUsersTab from './components/AdminUsersTab'
 import LoginScreen from './components/LoginScreen'
 import ChangePasswordScreen from './components/ChangePasswordScreen'
+import EvaluationLienPage from './components/EvaluationLienPage'
+import EnvoiEvaluationsTab from './components/EnvoiEvaluationsTab'
 
-type View = 'formulaire' | 'dossiers' | 'fournisseurs' | 'evaluation' | 'depense' | 'admin'
+type View = 'formulaire' | 'envoi' | 'dossiers' | 'fournisseurs' | 'evaluation' | 'depense' | 'admin'
 
 // Fonctionnalités mises en pause indépendamment des droits par compte (voir historique de
 // l'app) — repasser à true pour les rendre à nouveau accessibles aux comptes qui y ont droit.
@@ -27,6 +29,7 @@ const MASQUER_DEPENSE_DEPUIS: Date | null = null
 function visibleViews(profile: Profile): View[] {
   const views: View[] = []
   if (canViewSection(profile, 'formulaire')) views.push('formulaire')
+  if (canViewSection(profile, 'envoi')) views.push('envoi')
   if (canViewSection(profile, 'evaluation')) views.push('evaluation')
   if (canViewSection(profile, 'depense') && !(MASQUER_DEPENSE_DEPUIS && Date.now() >= MASQUER_DEPENSE_DEPUIS.getTime())) views.push('depense')
   if (FEATURE_SEANCE_LANCEMENT_ENABLED && profile.canViewSeanceLancement) views.push('dossiers')
@@ -39,12 +42,20 @@ const VIEW_LABELS: Record<View, string> = {
   evaluation: 'Évaluation',
   depense: 'Analyse Dépense',
   formulaire: "Formulaire d'évaluation",
+  envoi: 'Envoi et suivi des évaluations',
   dossiers: 'Séance de lancement achats',
   fournisseurs: 'Fournisseurs',
   admin: 'Administration',
 }
 
+/** Lien d'évaluation envoyé à un conducteur de travaux (?eval=<jeton>) : page publique, sans compte ni connexion. */
 export default function App() {
+  const token = new URLSearchParams(window.location.search).get('eval')
+  if (token && isSupabaseConfigured) return <EvaluationLienPage token={token} />
+  return <AppConnectee />
+}
+
+function AppConnectee() {
   const [sessionLoading, setSessionLoading] = useState(true)
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -100,6 +111,7 @@ export default function App() {
           canViewContrats: false,
           canViewZoomFournisseur: false,
           canViewBfa: false,
+          canViewEnvoiEvaluations: false,
           canViewSeanceLancement: false,
           canViewFournisseurs: false,
           createdAt: '',
@@ -193,6 +205,8 @@ export default function App() {
         <FournisseursAnnuaire />
       ) : view === 'evaluation' || view === 'depense' ? (
         <EvaluationDashboard key={view} profile={profile} section={view} />
+      ) : view === 'envoi' ? (
+        <EnvoiEvaluationsTab profile={profile} />
       ) : view === 'formulaire' ? (
         <FormulaireEvaluationTab peutSupprimer={isAdminProfile(profile)} />
       ) : view === 'admin' ? (

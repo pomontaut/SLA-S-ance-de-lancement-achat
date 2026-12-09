@@ -475,6 +475,8 @@ interface EvaluationFormulaireRow {
   moyenne: number | null
   remarques: string
   evaluateur: string
+  annee_evaluation?: number | null
+  invitation_id?: string | null
   created_at: string
 }
 
@@ -491,6 +493,8 @@ function evaluationFormulaireFromRow(row: EvaluationFormulaireRow): EvaluationFo
     moyenne: row.moyenne,
     remarques: row.remarques,
     evaluateur: row.evaluateur,
+    anneeEvaluation: row.annee_evaluation ?? null,
+    invitationId: row.invitation_id ?? null,
     createdAt: row.created_at,
   }
 }
@@ -567,6 +571,7 @@ interface ProfileRow {
   can_view_contrats?: boolean | null
   can_view_zoom_fournisseur?: boolean | null
   can_view_bfa?: boolean | null
+  can_view_envoi_evaluations?: boolean | null
   can_view_seance_lancement: boolean
   can_view_fournisseurs: boolean
   created_at: string
@@ -595,6 +600,7 @@ function profileFromRow(row: ProfileRow): Profile {
     canViewContrats: row.can_view_contrats ?? row.can_view_analyse_fournisseurs ?? row.can_view_depense,
     canViewZoomFournisseur: row.can_view_zoom_fournisseur ?? row.can_view_depense,
     canViewBfa: row.can_view_bfa ?? false,
+    canViewEnvoiEvaluations: row.can_view_envoi_evaluations ?? false,
     canViewSeanceLancement: row.can_view_seance_lancement,
     canViewFournisseurs: row.can_view_fournisseurs,
     createdAt: row.created_at,
@@ -636,6 +642,7 @@ export async function updateProfilePermissions(id: string, patch: NewProfilePatc
   if (patch.canViewPaiement !== undefined) row.can_view_paiement = patch.canViewPaiement
   if (patch.canViewRequete !== undefined) row.can_view_requete = patch.canViewRequete
   if (patch.canViewContrats !== undefined) row.can_view_contrats = patch.canViewContrats
+  if (patch.canViewEnvoiEvaluations !== undefined) row.can_view_envoi_evaluations = patch.canViewEnvoiEvaluations
   if (patch.canViewZoomFournisseur !== undefined) row.can_view_zoom_fournisseur = patch.canViewZoomFournisseur
   if (patch.canViewBfa !== undefined) row.can_view_bfa = patch.canViewBfa
   if (patch.canViewSeanceLancement !== undefined) row.can_view_seance_lancement = patch.canViewSeanceLancement

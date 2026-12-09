@@ -421,6 +421,7 @@ const SECTION_INTRO: Record<SectionKey, { titre: string; texte: string }> = {
     texte: "Charges d'achat du plan comptable (journal COFI), montants HT. Parcours : Synthèse → répartition → fournisseurs → chantiers → paiement.",
   },
   formulaire: { titre: "Formulaire d'évaluation", texte: '' },
+  envoi: { titre: 'Envoi et suivi des évaluations', texte: '' },
 }
 
 /** Page d'accueil d'un « Zoom fournisseur » : la fenêtre de zoom s'ouvre par-dessus ; ce bouton la rouvre. */
