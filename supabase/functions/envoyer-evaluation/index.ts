@@ -21,11 +21,11 @@ const libMois = (m: string) => `${MOIS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS })
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-  const caller = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
-  const { data: u, error: uErr } = await caller.auth.getUser()
-  if (uErr || !u.user) return json({ error: 'Non authentifié.' }, 401)
-
   const admin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  // Jeton de la session de l'acheteur, vérifié explicitement (plus fiable que getUser() sans argument).
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim()
+  const { data: u, error: uErr } = token ? await admin.auth.getUser(token) : { data: { user: null }, error: new Error('jeton absent') }
+  if (uErr || !u.user) return json({ error: `Non authentifié (${uErr?.message ?? 'utilisateur introuvable'}).` }, 401)
   let ok = PERMANENT_ADMIN_EMAILS.includes((u.user.email ?? '').toLowerCase())
   if (!ok) {
     const { data: p } = await admin.from('profiles').select('is_admin, can_view_envoi_evaluations').eq('id', u.user.id).maybeSingle()
