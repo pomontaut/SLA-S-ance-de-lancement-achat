@@ -200,7 +200,18 @@ export async function envoyerLien(invitationId: string): Promise<void> {
     const ctx = (error as { context?: unknown }).context
     let detail: string | undefined
     if (ctx && typeof (ctx as Response).json === 'function') {
-      detail = await (ctx as Response).json().then((j: { error?: string }) => j.error).catch(() => undefined)
+      // Corps lu une seule fois en texte : { error } (notre fonction), { message } (passerelle Supabase : JWT invalide,
+      // fonction introuvable, erreur au démarrage…) ou texte brut ; avec le code HTTP pour le diagnostic.
+      const r = ctx as Response
+      const brut = await r.text().catch(() => '')
+      let msg = brut.slice(0, 300)
+      try {
+        const j = JSON.parse(brut) as { error?: string; message?: string }
+        msg = j.error ?? j.message ?? msg
+      } catch {
+        /* texte brut */
+      }
+      detail = `HTTP ${r.status}${msg ? ` — ${msg}` : ''}`
     } else {
       detail = "la fonction d'envoi « envoyer-evaluation » est injoignable (non déployée dans Supabase ?)"
     }
