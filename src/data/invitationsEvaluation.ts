@@ -195,8 +195,15 @@ export async function createInvitation(i: NouvelleInvitation): Promise<Invitatio
 export async function envoyerLien(invitationId: string): Promise<void> {
   const { data, error } = await client().functions.invoke('envoyer-evaluation', { body: { invitationId, appUrl: window.location.origin } })
   if (error) {
-    const ctx = (error as { context?: Response }).context
-    const detail = ctx ? await ctx.json().then((j: { error?: string }) => j.error).catch(() => undefined) : undefined
+    // Le vrai message est dans le corps de la réponse quand l'Edge Function a répondu ; sinon (fonction non déployée,
+    // réseau) `context` n'est pas une réponse HTTP : on le dit clairement plutôt que d'afficher « r.json is not a function ».
+    const ctx = (error as { context?: unknown }).context
+    let detail: string | undefined
+    if (ctx && typeof (ctx as Response).json === 'function') {
+      detail = await (ctx as Response).json().then((j: { error?: string }) => j.error).catch(() => undefined)
+    } else {
+      detail = "la fonction d'envoi « envoyer-evaluation » est injoignable (non déployée dans Supabase ?)"
+    }
     throw new Error(detail ?? (error as Error).message)
   }
   if (data?.error) throw new Error(data.error)
