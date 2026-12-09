@@ -220,6 +220,10 @@ export default function FormulaireEvaluationTab({ peutSupprimer = false }: { peu
     setForm((f) => ({ ...EMPTY_FORM, entite: f.entite, evaluateur: f.evaluateur }))
   }
 
+  // Les évaluations venues d'un lien envoyé à un conducteur (Envoi et suivi des évaluations) n'apparaissent pas ici : leur détail
+  // reste dans le suivi et les analyses ; elles comptent toujours pour le badge « déjà évalué ».
+  const listeVisible = useMemo(() => evaluations?.filter((e) => !e.invitationId) ?? null, [evaluations])
+
   const dejaEvalue = (l: FournisseurChantier, code: string) =>
     !!evaluations?.some((e) => e.numeroChantier === code && (e.fournisseurId === l.nfr || e.fournisseurNom.toLowerCase() === l.nom.toLowerCase()))
 
@@ -644,14 +648,14 @@ export default function FormulaireEvaluationTab({ peutSupprimer = false }: { peu
       )}
 
       <div className="card">
-        <h3 className="font-semibold mb-3">Évaluations enregistrées{evaluations ? ` (${evaluations.length})` : ''}</h3>
-        {!evaluations ? (
+        <h3 className="font-semibold mb-3">Évaluations enregistrées{listeVisible ? ` (${listeVisible.length})` : ''}</h3>
+        {!listeVisible ? (
           <p className="text-sm text-slate-500">Chargement…</p>
-        ) : evaluations.length === 0 ? (
+        ) : listeVisible.length === 0 ? (
           <p className="text-sm text-slate-500">Aucune évaluation enregistrée pour l'instant.</p>
         ) : (
           <div className="divide-y divide-slate-100">
-            {evaluations.map((e) => (
+            {listeVisible.map((e) => (
               <div key={e.id} className="py-3 flex items-start justify-between gap-3">
                 <div>
                   <div className="font-medium text-sm">
